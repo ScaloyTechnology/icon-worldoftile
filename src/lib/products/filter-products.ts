@@ -22,6 +22,7 @@ export function createEmptyProductFilters(): MutableProductFilters {
   return {
     locations: [],
     sizes: [],
+    thicknesses: [],
     finishes: [],
     surfaces: [],
     colors: [],
@@ -36,6 +37,7 @@ export function cloneProductFilters(
   return {
     locations: [...filters.locations],
     sizes: [...filters.sizes],
+    thicknesses: [...filters.thicknesses],
     finishes: [...filters.finishes],
     surfaces: [...filters.surfaces],
     colors: [...filters.colors],
@@ -109,12 +111,20 @@ export function filterProducts(
         product.category,
         ...(product.keywords ?? []),
         ...product.sizes,
+        ...product.thicknesses,
         ...product.colors,
         ...product.looks,
       ].join(" ").toLocaleLowerCase();
       if (!terms.every((term) => searchable.includes(term))) return false;
     }
 
+    // When both filters are used, match a real size/thickness combination.
+    if (filters.sizes.length && filters.thicknesses.length && product.sizeVariants) {
+      const matchesVariant = product.sizeVariants.some(variant =>
+        filters.sizes.some(size => size.localeCompare(variant.size, undefined, { sensitivity: "accent" }) === 0)
+        && variant.thickness !== null && filters.thicknesses.includes(variant.thickness));
+      if (!matchesVariant) return false;
+    }
     return productFilterKeys.every((key) => {
       const selected = filters[key];
       return (

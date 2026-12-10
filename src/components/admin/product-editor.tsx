@@ -9,9 +9,27 @@ import { formatUploadMegabytes, MAX_PRODUCT_IMAGE_BYTES } from "@/lib/admin-uplo
 import { saveProduct } from "@/server/admin/product-actions";
 import type { ProductEditorData, ProductEditorMedia, ProductEditorOption, ProductEditorVariant } from "@/server/admin/product-editor-data";
 import type { ProductMarket } from "@/types/products";
+import { ProductThicknessPicker } from "./product-thickness-picker";
 import styles from "./product-editor.module.css";
 
 type VariantState = ProductEditorVariant & { clientKey: string };
+
+function selectThicknesses(current: VariantState[], sizeId: string, values: readonly string[], original: readonly ProductEditorVariant[]): VariantState[] {
+  const group = current.filter(variant => variant.sizeId === sizeId);
+  const thicknesses = values.length ? [...new Set(values.map(value => String(Number(value))))] : [""];
+  const usedIds = new Set<string>();
+  const replacements = thicknesses.map(thicknessMm => {
+    const existing = group.find(variant => variant.thicknessMm === thicknessMm)
+      ?? original.find(variant => variant.sizeId === sizeId && variant.thicknessMm === thicknessMm && !current.some(item => item.id && item.id === variant.id))
+      ?? group.find(variant => (variant.thicknessMm === "" || thicknessMm === "") && (!variant.id || !usedIds.has(variant.id)));
+    if (existing?.id) usedIds.add(existing.id);
+    return { clientKey: existing?.id ?? `${sizeId}:${thicknessMm || "unspecified"}`, id: existing?.id ?? null, sizeId, sku: existing?.sku ?? "", thicknessMm };
+  });
+  const index = current.findIndex(variant => variant.sizeId === sizeId);
+  const next = current.filter(variant => variant.sizeId !== sizeId);
+  next.splice(index < 0 ? next.length : index, 0, ...replacements);
+  return next;
+}
 
 type ProductEditorProps = Readonly<{
   data: ProductEditorData;
@@ -221,13 +239,14 @@ type ProductSizeFieldProps = Readonly<{
   options: readonly ProductEditorOption[];
   variants: readonly ProductEditorVariant[];
   onToggle: (id: string, checked: boolean) => void;
-  onThicknessChange: (sizeId: string, thicknessMm: string) => void;
+  onThicknessChange: (sizeId: string, thicknesses: string[]) => void;
+  thicknessOptions: readonly string[];
   onCreated: (size: ProductEditorOption, thicknessMm: string) => void;
   onRefresh: () => void;
   libraryError: string;
 }>;
 
-function ProductSizeField({ options, variants, onToggle, onThicknessChange, onCreated, onRefresh, libraryError }: ProductSizeFieldProps) {
+function ProductSizeField({ options, variants, onToggle, onThicknessChange, thicknessOptions, onCreated, onRefresh, libraryError }: ProductSizeFieldProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const [label, setLabel] = useState("");
@@ -237,7 +256,7 @@ function ProductSizeField({ options, variants, onToggle, onThicknessChange, onCr
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
-  const selected = variants.map(variant => variant.sizeId);
+  const selected = [...new Set(variants.map(variant => variant.sizeId))];
   const selectedLabels = options.filter((option) => selected.includes(option.id)).map((option) => option.label);
 
   const closeDialog = () => {
@@ -308,13 +327,11 @@ function ProductSizeField({ options, variants, onToggle, onThicknessChange, onCr
       <button onClick={onRefresh} type="button">Refresh sizes</button>
     </div>
     {libraryError ? <small role="alert">{libraryError}</small> : null}
-    {variants.length > 0 && <div className={styles.fields}>
-      {variants.map(variant => <label key={variant.sizeId}>
-        {options.find(option => option.id === variant.sizeId)?.label ?? "Selected size"} — Thickness (mm)
-        <input type="number" min="0.01" step="any" inputMode="decimal" placeholder="e.g. 9"
-          value={variant.thicknessMm} onChange={event => onThicknessChange(variant.sizeId, event.target.value)} />
-      </label>)}
-    </div>}
+    {selected.map(sizeId => <ProductThicknessPicker key={sizeId}
+      label={options.find(option => option.id === sizeId)?.label ?? "Selected size"}
+      options={[...thicknessOptions, ...variants.map(variant => variant.thicknessMm).filter(Boolean)]}
+      selected={variants.filter(variant => variant.sizeId === sizeId).map(variant => variant.thicknessMm).filter(Boolean)}
+      onChange={values => onThicknessChange(sizeId, values)} />)}
 
     <dialog
       aria-labelledby="add-size-title"
@@ -495,18 +512,17 @@ export function ProductEditor({ data, error, saved, onCancel, onDirty, onPending
   const selectGallery = (id: string) => setGallery((current) => current.includes(id) ? current : [...current, id]);
   const removeGallery = (id: string) => setGallery((current) => current.filter((item) => item !== id));
   const selectSize = (sizeId: string, checked: boolean) => {
-    const existing = product?.variants.find(variant => variant.sizeId === sizeId);
+    const existing = product?.variants.filter(variant => variant.sizeId === sizeId) ?? [];
     setVariants((current) => checked
-      ? current.some((variant) => variant.sizeId === sizeId) ? current : [...current, { clientKey: existing?.id ?? `new-${sizeId}`, id: null, sizeId, sku: "", thicknessMm: "", ...existing }]
+      ? current.some((variant) => variant.sizeId === sizeId) ? current : [...current, ...(existing.length ? existing.map(variant => ({ ...variant, clientKey: variant.id ?? `${sizeId}:${variant.thicknessMm}` })) : [{ clientKey: `new-${sizeId}`, id: null, sizeId, sku: "", thicknessMm: "" }])]
       : current.filter((variant) => variant.sizeId !== sizeId));
   };
   const touch = () => onDirty?.();
   const addSize = (size: ProductEditorOption, thicknessMm: string) => {
-    const existing = product?.variants.find(variant => variant.sizeId === size.id);
     setSizes((current) => current.some((item) => item.id === size.id) ? current : [...current, size]);
-    setVariants(current => current.some(variant => variant.sizeId === size.id)
-      ? current.map(variant => variant.sizeId === size.id && thicknessMm ? { ...variant, thicknessMm } : variant)
-      : [...current, { clientKey: existing?.id ?? `new-${size.id}`, id: existing?.id ?? null, sizeId: size.id, sku: existing?.sku ?? "", thicknessMm: thicknessMm || existing?.thicknessMm || "" }]);
+    if (thicknessMm) setVariants(current => selectThicknesses(current, size.id,
+      [...current.filter(variant => variant.sizeId === size.id).map(variant => variant.thicknessMm).filter(Boolean), thicknessMm], product?.variants ?? []));
+    else selectSize(size.id, true);
     touch();
   };
 
@@ -557,8 +573,9 @@ export function ProductEditor({ data, error, saved, onCancel, onDirty, onPending
             <fieldset><legend>Collection</legend><div className={styles.choiceGrid}>{data.collections.map((item) => <label key={item.id}><input defaultChecked={product?.collectionIds.includes(item.id)} name="collectionId" type="checkbox" value={item.id} /><span>{item.label}<small>{item.state?.toLowerCase()}</small></span></label>)}</div><small>Multiple published Collections may be assigned. Existing archived links remain visible while editing.</small></fieldset>
             <ProductSizeField options={sizes} variants={variants} onToggle={(id, checked) => { selectSize(id, checked); touch(); }} onCreated={addSize}
               libraryError={sizeLibraryError} onRefresh={() => setSizeRefresh(value => value + 1)}
-              onThicknessChange={(sizeId, thicknessMm) => {
-                setVariants(current => current.map(variant => variant.sizeId === sizeId ? { ...variant, thicknessMm } : variant));
+              thicknessOptions={data.thicknessOptions}
+              onThicknessChange={(sizeId, thicknesses) => {
+                setVariants(current => selectThicknesses(current, sizeId, thicknesses, product?.variants ?? []));
                 touch();
               }} />
             {editableAttributes.map((definition) => <ProductFilterField definition={definition} key={`${product?.id ?? "new"}-${definition.id}`} selected={product?.attributeValueIds ?? []} onDirty={touch} />)}

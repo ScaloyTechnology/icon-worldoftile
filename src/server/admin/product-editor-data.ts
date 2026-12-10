@@ -25,6 +25,7 @@ export type ProductEditorData = Readonly<{
   product: ProductEditorRecord | null; collections: readonly ProductEditorOption[];
   attributes: readonly ProductEditorAttribute[]; managedAttributeValueIds: readonly string[]; sizes: readonly ProductEditorOption[];
   images: readonly ProductEditorMedia[];
+  thicknessOptions: readonly string[];
 }>;
 
 async function ensureManagedProductFilters() {
@@ -65,7 +66,7 @@ export async function getProductEditorData(productId?: string): Promise<ProductE
   const db = getDb();
   const definitions = await ensureManagedProductFilters();
   const managedKinds = managedProductFilterTaxonomy.map((filter) => filter.kind as AttributeKind);
-  const [collections, managedAttributeValues, sizes, product] = await Promise.all([
+  const [collections, managedAttributeValues, sizes, product, thicknessRows] = await Promise.all([
     db.collection.findMany({
       where: productId ? { OR: [{ state: "PUBLISHED" }, { products: { some: { productId } } }] } : { state: "PUBLISHED" },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -78,6 +79,7 @@ export async function getProductEditorData(productId?: string): Promise<ProductE
       variants: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
       images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { mediaId: true } }, seo: true,
     } }) : null,
+    db.productVariant.findMany({ where: { thicknessMm: { not: null } }, distinct: ["thicknessMm"], select: { thicknessMm: true } }),
   ]);
   // Load only this product's attachments; there is no shared media browser.
   const mediaIds = product ? [product.previewMediaId, product.primaryTextureId, ...product.images.map((image) => image.mediaId)].filter((id): id is string => Boolean(id)) : [];
@@ -92,6 +94,7 @@ export async function getProductEditorData(productId?: string): Promise<ProductE
     attributes: definitions,
     managedAttributeValueIds: managedAttributeValues.map((item) => item.id),
     sizes: sizes.map((item) => ({ id: item.id, label: item.label })),
+    thicknessOptions: thicknessRows.flatMap(item => item.thicknessMm ? [String(Number(item.thicknessMm))] : []).sort((a, b) => Number(a) - Number(b)),
     images: images.map((image) => ({ id: image.id, label: image.alt.trim() || image.originalFilename, originalFilename: image.originalFilename, byteSize: Number(image.byteSize), src: mediaUrl(image.storageKey), mimeType: image.mimeType })),
     product: product ? {
       markets: markets.get(product.id) ?? ["DOMESTIC"],

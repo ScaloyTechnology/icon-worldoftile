@@ -41,7 +41,7 @@ export function mapProductRow(row: ProductListRow, index: number): Product | nul
     ?? mappedProductMedia(row.images[0]?.media, row.name);
   if (!primary) return null;
   const fields: Record<ProductFilterKey, string[]> = {
-    locations: [], sizes: [], finishes: [], surfaces: [], colors: [], looks: [], applications: [],
+    locations: [], sizes: [], thicknesses: [], finishes: [], surfaces: [], colors: [], looks: [], applications: [],
   };
   const materials: string[] = [];
   for (const relation of row.attributes) {
@@ -54,14 +54,16 @@ export function mapProductRow(row: ProductListRow, index: number): Product | nul
   }
   const collection = row.collections[0]?.collection;
   const material = unique(materials);
-  const thickness = unique(row.variants.map((variant) => variant.thicknessMm ? `${Number(variant.thicknessMm)} mm` : "")).join(" / ") || null;
+  const thicknesses = unique(row.variants.map((variant) => variant.thicknessMm ? `${Number(variant.thicknessMm)} mm` : ""));
+  const thickness = thicknesses.join(" / ") || null;
   return {
     id: row.id, name: row.name, slug: row.slug, collectionId: collection?.id ?? "uncollected",
     collectionIds: row.collections.map((relation) => relation.collection.id),
     category: material[0] ?? "Material", primaryMedia: primary, gallery: [],
     locations: unique(fields.locations), sizes: unique(fields.sizes), finishes: unique(fields.finishes),
     surfaces: unique(fields.surfaces), colors: unique(fields.colors), looks: unique(fields.looks),
-    applications: unique(fields.applications), material: material.join(" / ") || null, thickness, technicalSpecifications: [],
+    applications: unique(fields.applications), material: material.join(" / ") || null, thickness, thicknesses,
+    sizeVariants: row.variants.map(variant => ({ size: variant.size.label, thickness: variant.thicknessMm ? `${Number(variant.thicknessMm)} mm` : null })), technicalSpecifications: [],
     relatedProductSlugs: [], technicalSheetHref: null,
     keywords: unique([row.code ?? "", row.description ?? "", collection?.name ?? ""]),
     sortOrder: row.sortOrder ?? index, isFeatured: row.isFeatured, publishedAt: row.publishedAt?.toISOString() ?? null,

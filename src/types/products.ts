@@ -5,6 +5,7 @@ export type ProductMarket = "DOMESTIC" | "EXPORT";
 export const productFilterKeys = [
   "locations",
   "sizes",
+  "thicknesses",
   "finishes",
   "surfaces",
   "colors",
@@ -61,6 +62,8 @@ export type Product = Readonly<{
   gallery: readonly HomeMedia[];
   locations: readonly string[];
   sizes: readonly string[];
+  thicknesses: readonly string[];
+  sizeVariants?: readonly Readonly<{ size: string; thickness: string | null }>[];
   finishes: readonly string[];
   surfaces: readonly string[];
   thickness: string | null;

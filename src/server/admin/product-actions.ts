@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -11,7 +12,7 @@ import { deleteProductMarket, deleteProductMarkets, saveProductMarket } from "@/
 const id = z.string().min(1).max(64);
 const optionalId = z.string().max(64);
 const toggleTarget = z.enum(["on", "off"]);
-const variantSchema = z.array(z.object({ id: id.nullable(), sizeId: id, sku: z.string().trim().max(100), thicknessMm: z.union([z.string(), z.number()]).transform(String) })).max(50);
+const variantSchema = z.array(z.object({ id: id.nullable(), sizeId: id, sku: z.string().trim().max(100), thicknessMm: z.union([z.string(), z.number()]).transform(String) })).max(500);
 const productSchema = z.object({
   markets: z.array(z.enum(["DOMESTIC", "EXPORT"])).min(1).max(2),
   id: optionalId, name: z.string().trim().min(1).max(160), slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(160),
@@ -53,9 +54,13 @@ export async function saveProduct(form: FormData): Promise<void> {
   const input = parsed.data;
   if (input.slug === "export") redirect(editorUrl(input.id, 'The slug "export" is reserved for the Export catalogue. Choose a product-specific slug.'));
   const uniqueVariants = new Set(input.variants.map((item) => item.sizeId));
-  if (uniqueVariants.size !== input.variants.length) redirect(editorUrl(input.id, "Each size can be selected only once."));
+  if (uniqueVariants.size > 50) redirect(editorUrl(input.id, "Select up to 50 sizes per product."));
   const thicknesses = input.variants.map((item) => item.thicknessMm.trim()).filter(Boolean);
   if (thicknesses.some((item) => !Number.isFinite(Number(item)) || Number(item) <= 0)) redirect(editorUrl(input.id, "Variant thickness must be a positive number."));
+  const combinations = new Set(input.variants.map(item => `${item.sizeId}:${item.thicknessMm.trim() ? Number(item.thicknessMm) : "unspecified"}`));
+  if (combinations.size !== input.variants.length) redirect(editorUrl(input.id, "Select each size and thickness combination only once."));
+  const submittedVariantIds = input.variants.flatMap(item => item.id ?? []);
+  if (new Set(submittedVariantIds).size !== submittedVariantIds.length) redirect(editorUrl(input.id, "Each existing variant can be assigned only once."));
 
   let oldSlug: string | null = null;
   try {
@@ -69,7 +74,7 @@ export async function saveProduct(form: FormData): Promise<void> {
     ]);
     if (collectionCount !== input.collectionIds.length) throw new Error(input.state === "PUBLISHED" ? "PUBLIC_COLLECTION" : "COLLECTION");
     if (attributeCount !== input.attributeValueIds.length) throw new Error("ATTRIBUTE");
-    if (sizeCount !== input.variants.length) throw new Error("SIZE");
+    if (sizeCount !== uniqueVariants.size) throw new Error("SIZE");
 
     const mediaIds = [...new Set([input.previewMediaId, input.primaryTextureId, input.seoImageId, ...input.galleryIds].filter(Boolean))];
     const media = await db.mediaAsset.findMany({ where: { id: { in: mediaIds }, approved: true }, select: { id: true, mimeType: true, storageKey: true } });
@@ -95,16 +100,18 @@ export async function saveProduct(form: FormData): Promise<void> {
       if (input.collectionIds.length) await tx.productCollection.createMany({ data: input.collectionIds.map((collectionId, sortOrder) => ({ productId: product.id, collectionId, sortOrder })) });
       await tx.productAttribute.deleteMany({ where: { productId: product.id } });
       if (input.attributeValueIds.length) await tx.productAttribute.createMany({ data: input.attributeValueIds.map((valueId) => ({ productId: product.id, valueId })) });
-      const existingVariants = await tx.productVariant.findMany({ where: { productId: product.id }, select: { id: true } });
+      const existingVariants = await tx.productVariant.findMany({ where: { productId: product.id }, select: { id: true, variantKey: true } });
       const retainedIds = input.variants.flatMap((item) => item.id ?? []);
       await tx.productVariant.deleteMany({ where: { productId: product.id, id: { notIn: retainedIds } } });
       for (let index = 0; index < input.variants.length; index += 1) {
         const variant = input.variants[index];
         if (!variant) continue;
-        const owned = variant.id ? existingVariants.some((item) => item.id === variant.id) : false;
+        const owned = variant.id ? existingVariants.find((item) => item.id === variant.id) : undefined;
         if (variant.id && !owned) throw new Error("VARIANT");
-        const variantData = { sizeId: variant.sizeId, sku: variant.sku || null, thicknessMm: variant.thicknessMm.trim() ? Number(variant.thicknessMm) : null, variantKey: variant.sizeId, sortOrder: index };
-        const savedVariant = variant.id ? await tx.productVariant.update({ where: { id: variant.id }, data: variantData }) : await tx.productVariant.create({ data: { ...variantData, productId: product.id } });
+        // Keep existing keys and IDs; new thicknesses get independent variants.
+        const variantData = { sizeId: variant.sizeId, sku: variant.sku || null, thicknessMm: variant.thicknessMm.trim() ? Number(variant.thicknessMm) : null, variantKey: owned?.variantKey ?? randomUUID(), sortOrder: index };
+        if (variant.id) await tx.productVariant.update({ where: { id: variant.id }, data: variantData });
+        else await tx.productVariant.create({ data: { ...variantData, productId: product.id } });
       }
 
       await tx.productImage.deleteMany({ where: { productId: product.id } });

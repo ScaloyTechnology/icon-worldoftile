@@ -15,6 +15,7 @@ const filterDefinitions: readonly [ProductFilterKey, string, string, string][] =
   ["looks", "Look & feel", "look", "Published visual classifications."],
   ["colors", "Colours", "colour", "Published colour classifications."],
   ["sizes", "Size", "size", "Published product dimensions."],
+  ["thicknesses", "Thickness", "thickness", "Available product thicknesses in millimetres."],
   ["surfaces", "Surface", "surface", "Published surface classifications."],
 ];
 
@@ -29,7 +30,7 @@ function filtersFrom(publicProducts: readonly Product[]): readonly ProductFilter
     const requestedKeys = new Set(requested.map((value) => value.toLocaleLowerCase()));
     const discoveredExtras = [...new Map(discovered
       .filter((value) => !requestedKeys.has(value.toLocaleLowerCase()))
-      .map((value) => [value.toLocaleLowerCase(), value])).values()].sort((a, b) => a.localeCompare(b));
+      .map((value) => [value.toLocaleLowerCase(), value])).values()].sort((a, b) => key === "thicknesses" ? parseFloat(a) - parseFloat(b) : a.localeCompare(b));
     const values = [...requested, ...discoveredExtras];
     return { key, label, param, description, options: values.map((value) => ({ value, label: value })) };
   });

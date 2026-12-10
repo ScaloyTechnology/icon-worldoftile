@@ -105,6 +105,7 @@ export const products = seeds.map((seed, index): Product => ({
   finishes: [],
   surfaces: [],
   thickness: null,
+  thicknesses: [],
   colors: seed.colors ?? [],
   looks: seed.looks ?? [],
   applications: seed.applications ?? [],
