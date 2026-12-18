@@ -93,7 +93,7 @@ export function GlobalPresenceSection({ content, units }: Readonly<{ content: Me
               ))}
             </div>
             <article className="meet-global__location-card" aria-live="polite">
-              <span className="meet-global__location-index">{activeUnit.number} / MANUFACTURING UNIT</span>
+            <span className="meet-global__location-index">MANUFACTURING UNIT</span>
               <h3>{activeUnit.name}</h3>
               <address>{activeUnit.addressLines.map((line, index) => <span key={`${index}-${line}`}>{line}</span>)}</address>
               <a href={activeUnit.mapUrl} target="_blank" rel="noreferrer">View verified map location <span aria-hidden="true">↗</span></a>

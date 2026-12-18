@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { FrameHero } from "@/components/home/frame-hero/frame-hero";
+import { CinematicHero } from "@/components/home/cinematic-hero/cinematic-hero";
 import { HomepageContent } from "@/components/home/homepage-content";
 import { indexable, organizationSchema, pageMetadata, serializeSchema } from "@/lib/seo";
 import { getHomepageContent } from "@/server/homepage/homepage-content-data";
@@ -18,7 +18,7 @@ export default function HomePage() {
 
   return (
     <main className="home-page" id="main">
-      <FrameHero />
+      <CinematicHero />
       <Suspense fallback={<section data-home-content-pending style={{ minHeight: "60svh", background: "#000" }} aria-label="Loading more about ICON" />}><HomeContent /></Suspense>
     </main>
   );

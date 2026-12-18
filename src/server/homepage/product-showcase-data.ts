@@ -4,7 +4,8 @@ import { cache } from "react";
 
 import { curatedShowcaseMedia } from "@/content/home-product-showcase";
 import { productCollections, products as fallbackProducts } from "@/content/products";
-import { getProductDiscovery } from "@/server/products/product-discovery";
+import { getPublicCollections } from "@/server/collections/public-collections";
+import { getProductsBySlugs } from "@/server/products/product-previews";
 import type { ProductShowcaseField, ProductShowcaseItem, ProductShowcaseMedia } from "@/types/home-product-showcase";
 import type { Product, ProductCollection } from "@/types/products";
 
@@ -25,7 +26,9 @@ function readThickness(product: Product) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-function productFields(product: Product, collection: ProductCollection | null): ProductShowcaseField[] {
+type ShowcaseCollection = Pick<ProductCollection, "id" | "name">;
+
+function productFields(product: Product, collection: ShowcaseCollection | null): ProductShowcaseField[] {
   const entries: Array<[string, string | null]> = [
     ["Collection", collection?.name ?? null],
     ["Size", product.sizes.join(" / ") || null],
@@ -41,7 +44,7 @@ function productFields(product: Product, collection: ProductCollection | null): 
 
 function mapProduct(
   product: Product,
-  collections: readonly ProductCollection[],
+  collections: readonly ShowcaseCollection[],
   source: ProductShowcaseItem["source"],
   texture?: ProductShowcaseMedia,
 ): ProductShowcaseItem {
@@ -74,17 +77,17 @@ function mapProduct(
 }
 
 export const getHomepageHeroProducts = cache(async (): Promise<readonly ProductShowcaseItem[]> => {
-  const discovery = await getProductDiscovery();
+  const [publicCollections, products] = await Promise.all([getPublicCollections(), getProductsBySlugs(curatedShowcaseMedia.map(item => item.slug))]);
   const selected: ProductShowcaseItem[] = [];
 
   for (const curated of curatedShowcaseMedia) {
-    const liveProduct = discovery.products.find((item) => item.slug === curated.slug);
+    const liveProduct = products.find((item) => item.slug === curated.slug);
     const product = liveProduct ?? fallbackProducts.find((item) => item.slug === curated.slug);
     if (!product) continue;
     selected.push(mapProduct(
       product,
-      liveProduct ? discovery.collections : productCollections,
-      liveProduct ? discovery.source : "development-fallback",
+      liveProduct && process.env.DATABASE_URL ? publicCollections.collections : productCollections,
+      liveProduct && process.env.DATABASE_URL ? "database" : "development-fallback",
       curated.media,
     ));
   }

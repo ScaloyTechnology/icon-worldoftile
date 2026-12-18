@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/manrope";
 import "./globals.css";
+import "./public-refinements.css";
 import { siteUrl } from "@/lib/seo";
 
 export const metadata: Metadata = {

@@ -1,52 +1,13 @@
-.loader {
-  --loader-gold: #bca27b;
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  isolation: isolate;
-  background: #050505;
-  color: var(--icon-ivory, #ece9e4);
-  opacity: 1;
-  visibility: visible;
-  transition: opacity var(--loader-exit-duration) cubic-bezier(.22,1,.36,1), visibility 0s var(--loader-exit-duration);
-}
-.loader::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 42%, #bca27b12, transparent 58%), linear-gradient(115deg, transparent 30%, #bca27b04 50%, transparent 70%);
-  animation: atmosphere 6s ease-in-out infinite alternate;
-}
-.frame { position:absolute; inset:clamp(.85rem,2.3vw,2.25rem); border:1px solid #bca27b1c; pointer-events:none; }
-.frame::before,.frame::after { content:""; position:absolute; left:50%; width:clamp(2.5rem,5vw,5rem); height:1px; transform:translateX(-50%); background:linear-gradient(90deg,transparent,#bca27b85,transparent); }
-.frame::before { top:-1px; }.frame::after { bottom:-1px; }
-.content { width:min(27rem,calc(100vw - 4rem)); display:grid; justify-items:center; text-align:center; padding-block:3.5rem; transition:opacity .5s ease,transform var(--loader-exit-duration) cubic-bezier(.22,1,.36,1); }
-.kicker { margin:0 0 clamp(1.75rem,4svh,3rem); color:#b6ab9a; font-size:.55rem; font-weight:500; line-height:1.8; letter-spacing:.24em; text-transform:uppercase; }
-.mark { width:clamp(8rem,13vw,11.5rem); max-width:28svh; animation:markArrival 1.1s cubic-bezier(.22,1,.36,1) both; }
-.mark img { display:block; width:100%; height:auto; filter:brightness(0) invert(1); opacity:.92; }
-.rule { display:block; width:2.25rem; height:1px; margin:clamp(1.5rem,3svh,2rem) 0 1.25rem; background:linear-gradient(90deg,transparent,var(--loader-gold),transparent); }
-.signature { margin:0; font-family:var(--icon-font-display,Georgia,serif); font-size:clamp(1.65rem,2.5vw,2.25rem); font-weight:400; line-height:1.2; letter-spacing:-.025em; }
-.signature em { color:#c9b491; font-weight:400; }
-.status { width:min(100%,17rem); margin-top:clamp(2.5rem,6svh,4rem); }
-.statusLine { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; color:#aba294; font-size:.5rem; font-weight:500; letter-spacing:.13em; text-transform:uppercase; }
-.percentage { min-width:3ch; color:var(--icon-ivory,#ece9e4); font-size:.65rem; font-variant-numeric:tabular-nums; letter-spacing:.06em; }
-.track { display:block; position:relative; height:1px; margin-top:1rem; overflow:hidden; background:#ffffff18; }
-.track>span { display:block; width:100%; height:100%; transform-origin:left; background:linear-gradient(90deg,#7a674a,#d1bd9a); transition:transform .4s cubic-bezier(.22,1,.36,1); }
-.edition { position:absolute; bottom:clamp(1.8rem,4svh,3.2rem); left:0; right:0; text-align:center; color:#8d8477; font-size:.48rem; line-height:1.5; letter-spacing:.24em; text-transform:uppercase; }
-.loader[data-state=leaving] { opacity:0; visibility:hidden; }
-.loader[data-state=leaving] .content { opacity:0; transform:translateY(-.75rem); }
+.loader { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; isolation:isolate; color:var(--icon-charcoal-black,#272424); }
+.backdrop { position:absolute; inset:0; z-index:-1; background:var(--icon-ivory,#ece9e4); }
+.mark { width:clamp(6rem,12vw,10rem); max-width:26svh; aspect-ratio:216/221.44; transform-origin:top left; }
+/* Breathing room around the artwork keeps the tagline/filter edges intact. */
+.mark svg { display:block; width:100%; height:100%; overflow:visible; }
+.liquid { transition:transform 1600ms cubic-bezier(.4,0,.2,1); }
+.wave { animation:wave 2s linear infinite; }
+.loader[data-state=leaving] { pointer-events:none; }
 .loader[data-state=hidden] { display:none; }
-.feedback { margin-top:1.25rem; max-width:24rem; color:#d7cbbb; font-size:.75rem; line-height:1.6; }
-.feedback button { margin-top:.8rem; border:1px solid #bca27b80; padding:.55rem 1rem; background:transparent; color:#ece9e4; cursor:pointer; }
-.loader[data-indeterminate=true] .track>span { width:30%; animation:progressSweep 2s cubic-bezier(.45,0,.55,1) infinite; }
-@keyframes atmosphere { from{opacity:.45} to{opacity:1} }
-@keyframes markArrival { from{opacity:.7;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
-@keyframes progressSweep { from{transform:translateX(-110%)} to{transform:translateX(440%)} }
-@media(max-width:600px) { .content{width:calc(100vw - 4rem)}.mark{--loader-logo-width:9rem}.kicker{font-size:.49rem;letter-spacing:.18em}.statusLine{font-size:.46rem;letter-spacing:.1em}.edition{font-size:.43rem} }
-@media(max-height:580px) { .content{padding-block:1.5rem}.kicker{margin-bottom:.8rem}.mark{--loader-logo-width:5rem;max-width:20svh}.rule{margin:.7rem 0}.signature{font-size:1.45rem}.status{margin-top:1.5rem}.edition{display:none} }
-@media(prefers-reduced-motion:reduce) { .loader,.content,.track>span{transition:none}.loader::before,.mark,.loader[data-indeterminate=true] .track>span{animation:none}.loader[data-state=leaving] .content{transform:none} }
+/* Handoff visibility is CSS-only so streamed header hydration sees untouched HTML. */
+:global(.public-site):has(.loader[data-state=leaving]) :global(.site-header .wordmark img) { visibility:hidden; }
+@keyframes wave { to { transform:translateX(100px); } }
+@media(prefers-reduced-motion:reduce) { .wave { animation:none; }.liquid { transition:none; } }

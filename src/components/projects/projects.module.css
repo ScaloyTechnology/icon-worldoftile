@@ -212,3 +212,11 @@
   .galleryRail{transform:none!important}
   .featuredCopy>a::before,.productsPending>a::before,.galleryOpen{transition:none!important}
 }
+
+@media(max-width:760px) {
+  .heroCopy h1,.featuredCopy h2,.indexCopy h2,.listingHeader h2,.galleryHeader h2,.story>header h2,.productsUsed header h2,.cta h2 { line-height:1.08; letter-spacing:-.03em; overflow-wrap:break-word; }
+  .heroCopy h1 { font-size:clamp(2.6rem,12vw,4.7rem); }
+  .categoryList button strong { white-space:normal; overflow-wrap:anywhere; }
+  .galleryHeader,.projectMeta,.projectMeta>div { min-width:0; }
+  .cta nav a { min-width:0; gap:1rem; }
+}

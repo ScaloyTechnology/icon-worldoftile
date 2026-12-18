@@ -1,67 +1,60 @@
+"use client";
+import { useId, type CSSProperties } from "react";
 import { BRAND_LOGO } from "@/lib/brand";
-import type { CSSProperties } from "react";
 import styles from "./site-loader.module.css";
 
 export type LoaderPhase = "loading" | "leaving" | "hidden";
-export const LOADER_EXIT_MS = 800;
+export const LOADER_EXIT_MS = 700;
 
-/** Critical layout is server-rendered inline; the CSS module adds decoration. */
-export function BrandLoader({ phase = "loading", progress, label = "Loading ICON website", trackLifecycle = true, message, onRetry }: Readonly<{
+/** The real logo's alpha defines both the hollow outline and liquid boundary. */
+export function BrandLoader({ phase = "loading", progress = 0, label = "Loading ICON website", trackLifecycle = true, logoSrc = BRAND_LOGO.src }: {
   phase?: LoaderPhase;
   progress?: number;
   label?: string;
   trackLifecycle?: boolean;
-  message?: string;
-  onRetry?: () => void;
-}>) {
-  const percentage = progress === undefined ? undefined : Math.round(Math.max(0, Math.min(100, progress)));
+  logoSrc?: string;
+}) {
+  const id = useId().replace(/:/g, "");
+  // The shared SVG trims the raster at its final ink pixel. Referencing that
+  // SVG inside another filtered/masked image clips the tagline during scaling.
+  // Use its unchanged, uncropped PNG here and position the artwork in the same
+  // 200-unit box; the original transparent margins stay inside the source.
+  const originalLogo = (logoSrc.split(/[?#]/)[0] ?? logoSrc).endsWith(BRAND_LOGO.src);
+  const sourceScale = 200 / BRAND_LOGO.width;
+  const artworkImage = originalLogo ? {
+    href: "/brand/icon-loader-source.png",
+    x: -1001 * sourceScale,
+    y: -967 * sourceScale,
+    width: 4500 * sourceScale,
+    height: 4500 * sourceScale,
+  } : { href: logoSrc, x: 0, y: 0, width: 200, height: 205.44 };
   return <>
-    <div
-      className={`site-loader-shell ${styles.loader}`}
-      data-site-loader={trackLifecycle ? "" : undefined}
-      data-state={phase}
-      data-indeterminate={percentage === undefined ? "true" : undefined}
-      aria-hidden={phase === "hidden"}
-      style={{
-        "--loader-exit-duration": `${LOADER_EXIT_MS}ms`,
-        "--loader-gold": "#bca27b",
-        position: "fixed",
-        inset: 0,
-        zIndex: 10000,
-        display: phase === "hidden" ? "none" : "grid",
-        placeItems: "center",
-        overflow: "hidden",
-        isolation: "isolate",
-        backgroundColor: "#050505",
-        color: "#ece9e4",
-        opacity: phase === "loading" ? 1 : 0,
-        visibility: phase === "hidden" ? "hidden" : "visible",
-        overscrollBehavior: "none",
-        touchAction: "none",
-      } as CSSProperties}
-    >
-      <span className={styles.frame} aria-hidden="true" />
-      <div className={styles.content} style={{ display: "grid", justifyItems: "center", textAlign: "center", width: "min(27rem, calc(100vw - 4rem))" }}>
-        <p className={styles.kicker}>A world of material and space</p>
-        <div className={styles.mark} style={{ width: "var(--loader-logo-width, clamp(8rem, 13vw, 11.5rem))", maxWidth: "28svh" }}>
-          <img src={BRAND_LOGO.src} alt="ICON — World of Tile" width={BRAND_LOGO.width} height={BRAND_LOGO.height} data-loader-logo fetchPriority="high" decoding="async" style={{ display: "block", width: "100%", height: "auto", filter: "brightness(0) invert(1)" }} />
-        </div>
-        <span className={styles.rule} aria-hidden="true" />
-        <p className={styles.signature}>Surfaces of <em>character.</em></p>
-        <div className={styles.status} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}>
-          <div className={styles.statusLine} aria-hidden="true">
-            <span>{phase === "loading" ? "Preparing the experience" : "Experience ready"}</span>
-            <span className={styles.percentage}>{percentage === undefined ? "—" : `${String(percentage).padStart(2, "0")}%`}</span>
-          </div>
-          <span className={styles.track} aria-hidden="true"><span style={{ transform: `scaleX(${(percentage ?? 25) / 100})` }} /></span>
-        </div>
-        {message && <div className={styles.feedback} role="status">
-          <p>{message}</p>
-          {onRetry && <button type="button" onClick={onRetry}>Reload page</button>}
-        </div>}
+    <div className={`site-loader-shell ${styles.loader}`} data-site-loader={trackLifecycle ? "" : undefined} data-state={phase} aria-hidden={phase === "hidden"}>
+      <div className={styles.backdrop} data-loader-backdrop />
+      <div className={styles.mark} data-loader-logo role="status" aria-label={label}>
+        <svg viewBox="-8 -8 216 221.44" aria-hidden="true" focusable="false">
+          <defs>
+            <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" x="-8" y="-8" width="216" height="221.44" style={{ maskType: "alpha" }}>
+              <image {...artworkImage} />
+            </mask>
+            <filter id={`${id}-outline`} filterUnits="userSpaceOnUse" x="-8" y="-8" width="216" height="221.44">
+              <feMorphology in="SourceAlpha" operator="erode" radius=".55" result="inside" />
+              <feComposite in="SourceAlpha" in2="inside" operator="out" result="edge" />
+              <feFlood floodColor="currentColor" />
+              <feComposite in2="edge" operator="in" />
+            </filter>
+          </defs>
+          <image {...artworkImage} filter={`url(#${id}-outline)`} />
+          {/* Measure the visible logo, excluding the uncropped source margins. */}
+          <rect data-loader-artwork x="0" y="0" width="200" height="205.44" fill="none" />
+          <g mask={`url(#${id}-mask)`}>
+            <g className={styles.liquid} style={{ transform: `translateY(${(1 - progress) * 235 - 25}px)` } as CSSProperties}>
+              <path className={styles.wave} d="M-200 6 Q-175 0 -150 6 T-100 6 T-50 6 T0 6 T50 6 T100 6 T150 6 T200 6 T250 6 T300 6 T350 6 T400 6 V430 H-200Z" fill="currentColor" />
+            </g>
+          </g>
+        </svg>
       </div>
-      <span className={styles.edition} aria-hidden="true">Material. Space. Character.</span>
     </div>
-    <noscript><style>{`.site-loader-shell{display:none!important}`}</style></noscript>
+    <noscript><style>{".site-loader-shell{display:none!important}"}</style></noscript>
   </>;
 }

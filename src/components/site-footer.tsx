@@ -10,7 +10,6 @@ export function SiteFooter({ settings }: Readonly<{ settings: PublicContactSetti
   return (
     <HomepageMotion region="footer">
       <div className="footer-intro">
-        <p className="footer-eyebrow">ICON / World of Tile</p>
         <p>Surfaces for spaces with character.</p>
       </div>
       <div className="footer-main">

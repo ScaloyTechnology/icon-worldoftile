@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import Link from "next/link";
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
 
@@ -65,10 +65,6 @@ export function HomepageContent({ data }: { data: HomepageContentData }) {
       <ProductShowcaseHero collections={data.collections} />
 
       <section aria-labelledby="surfaces-title" className={styles.surfaces} data-home-header-tone="dark" id="surfaces">
-        <header className={styles.sectionChapter} data-chapter>
-          <p>Explore surfaces</p><span>Surface atelier</span>
-        </header>
-
         <div className={styles.surfaceIntro} data-editorial-copy>
           <h2 id="surfaces-title"><span>Find your</span><i>finish.</i></h2>
           <p>Explore how texture, depth and light shape each surface, then continue into the product library with that finish selected.</p>
@@ -107,7 +103,7 @@ export function HomepageContent({ data }: { data: HomepageContentData }) {
                     alt={image.alt}
                     fill
                     loading="lazy"
-                    quality={95}
+                    quality={75}
                     sizes={sizes}
                     src={image.src}
                     style={{ objectFit: "cover", "--surface-original-position": image.position ?? "50% 50%" } as CSSProperties}

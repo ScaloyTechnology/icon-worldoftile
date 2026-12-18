@@ -9,7 +9,6 @@ import { clientSurfaceTaxonomy } from "@/content/product-taxonomy";
 import { mediaUrl } from "@/lib/media";
 import { getPublicCollections, type PublicCollection } from "@/server/collections/public-collections";
 import { getDb } from "@/server/db";
-import { getProductDiscovery } from "@/server/products/product-discovery";
 import type { HomeMedia } from "@/types/home";
 import type {
   HomepageContentData,
@@ -116,7 +115,7 @@ function resolvedMedia(
 }
 
 const getHomepageBaseContent = cache(async (): Promise<HomepageContentData> => {
-  const [discovery, publicCollections] = await Promise.all([getProductDiscovery(), getPublicCollections()]);
+  const publicCollections = await getPublicCollections();
   const collections = publicCollections.collections
     .filter(hasHomepageImage)
     .sort((a, b) => a.homepageOrder - b.homepageOrder || a.listOrder - b.listOrder || a.id.localeCompare(b.id))
@@ -129,12 +128,10 @@ const getHomepageBaseContent = cache(async (): Promise<HomepageContentData> => {
       href: collectionHref(collection.slug),
     }));
 
-  const surfaceGroup = discovery.filterGroups.find((group) => group.key === "surfaces");
-  const surfaceOptions = clientSurfaceTaxonomy.map((taxonomyValue) =>
-    surfaceGroup?.options.find((option) => option.value === taxonomyValue)
-      ?? { value: taxonomyValue, label: taxonomyValue },
-  );
-  const surfaceParam = surfaceGroup?.param ?? "surface";
+  // This curated section always uses these exact labels and links. Loading
+  // every catalogue facet here only competes with the header/CMS queries.
+  const surfaceOptions = clientSurfaceTaxonomy.map(value => ({ value, label: value }));
+  const surfaceParam = "surface";
   const surfaces: HomepageSurfacePreview[] = surfaceOptions.map((option, index) => {
     const image = surfaceFallbackImages[index] ?? homepageArtwork("rapolano-natural");
     return {
@@ -170,7 +167,7 @@ const getHomepageBaseContent = cache(async (): Promise<HomepageContentData> => {
       image: homepageArtwork("onyx-celeste"),
       stats: [
         { value: "1,00,000", label: "sq. mtr. per day" },
-        { value: "60+", label: "countries", note: "Global presence" },
+        { value: "60+", label: "countries" },
         { value: "1,500+", label: "tile designs" },
         { value: "30+", label: "years of experience" },
       ],
@@ -179,7 +176,7 @@ const getHomepageBaseContent = cache(async (): Promise<HomepageContentData> => {
     collections,
     surfaces,
     surfaceArchiveImage: homepageArtwork("boat-1006"),
-    source: discovery.source,
+    source: process.env.DATABASE_URL ? "database" : "development-fallback",
   };
 });
 

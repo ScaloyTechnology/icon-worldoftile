@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Arrow } from "@/components/arrow";
@@ -19,6 +19,7 @@ export function ProductDetailExperience({ data }: Readonly<{ data: ProductDetail
   const [activeSize, setActiveSize] = useState(data.sizes[0]?.label ?? null);
   const [activeFinish, setActiveFinish] = useState(data.product.finishes[0] ?? null);
   const [imageZoom, setImageZoom] = useState(1);
+  const [viewerOpen, setViewerOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState<"details" | "enquire" | null>("details");
   const heroImages = useMemo(() => {
     const images = [data.product.primaryMedia, ...data.product.gallery];
@@ -154,6 +155,8 @@ export function ProductDetailExperience({ data }: Readonly<{ data: ProductDetail
 
       lens.style.left = `${lensLeft}px`;
       lens.style.top = `${lensTop}px`;
+      // Fetch the original only when the visitor actually inspects texture.
+      lens.style.backgroundImage = activeHeroImage.src ? `url(${JSON.stringify(activeHeroImage.src)})` : "none";
       lens.style.backgroundSize = `${renderedWidth * zoom}px ${renderedHeight * zoom}px`;
       lens.style.backgroundPosition = `${radius - (pointerX - imageLeft) * zoom}px ${radius - (pointerY - imageTop) * zoom}px`;
       element.dataset.lensActive = "true";
@@ -162,11 +165,12 @@ export function ProductDetailExperience({ data }: Readonly<{ data: ProductDetail
 
   const openImageViewer = () => {
     if (!displayedHeroImageSrc) return;
+    setViewerOpen(true);
     setImageZoom(1);
     if (!imageDialogRef.current?.open) imageDialogRef.current?.showModal();
   };
 
-  const closeImageViewer = () => imageDialogRef.current?.close();
+  const closeImageViewer = () => { imageDialogRef.current?.close(); setViewerOpen(false); };
 
   const heroMetadata = [activeSize, activeFinish, values(data.product.surfaces), values(data.product.colors)].filter(Boolean);
   const exportOnly = data.product.markets?.includes("EXPORT") && !data.product.markets.includes("DOMESTIC");
@@ -204,13 +208,15 @@ export function ProductDetailExperience({ data }: Readonly<{ data: ProductDetail
             alt={image.src === displayedHeroImageSrc ? image.alt || data.product.name : ""}
             aria-hidden={image.src !== displayedHeroImageSrc}
             data-displayed={image.src === displayedHeroImageSrc}
-            width={loadedImages[image.src]?.width || image.width || 1920}
-            height={loadedImages[image.src]?.height || image.height || 1080}
+            width={image.width || 1920}
+            height={image.height || 1080}
             key={`${image.src}-${imageRetry[image.src] ?? 0}`}
             loading="eager"
-            fetchPriority="high"
+            fetchPriority={image.src === data.product.primaryMedia.src ? "high" : "auto"}
             src={image.src}
-            unoptimized
+            sizes="(max-width: 819px) 94vw, 62vw"
+            quality={90}
+            unoptimized={!image.src.startsWith("/")}
             onLoad={(event) => {
               // Next Image calls onLoad after decoding the image.
               const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
@@ -225,7 +231,7 @@ export function ProductDetailExperience({ data }: Readonly<{ data: ProductDetail
               });
             }}
           />)}
-          <span className={styles.lens} aria-hidden="true" style={{ backgroundImage: activeHeroImage.src ? `url(${activeHeroImage.src})` : undefined }} />
+          <span className={styles.lens} aria-hidden="true" />
         </button>
         {heroImages.length > 1 ? <div className={styles.heroThumbnails} role="group" aria-label={`${data.product.name} image gallery`}>
           {heroImages.map((image, index) => <button aria-label={`Show ${data.product.name} image ${index + 1}`} aria-pressed={selectedHeroImage.src === image.src} key={image.src} onClick={() => selectHeroImage(image.src)} type="button">
@@ -244,6 +250,7 @@ export function ProductDetailExperience({ data }: Readonly<{ data: ProductDetail
       aria-labelledby="product-image-viewer-title"
       className={styles.imageLightbox}
       onCancel={(event) => { event.preventDefault(); closeImageViewer(); }}
+      onClose={() => setViewerOpen(false)}
       ref={imageDialogRef}
     >
       <header className={styles.lightboxHeader}>
@@ -269,7 +276,7 @@ export function ProductDetailExperience({ data }: Readonly<{ data: ProductDetail
         }}
         type="button"
       >
-        {activeHeroImage.src ? <span className={styles.lightboxImage}><Image
+        {viewerOpen && activeHeroImage.src ? <span className={styles.lightboxImage}><Image
           alt={activeHeroImage.alt || data.product.name}
           fill
           quality={100}

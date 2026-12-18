@@ -52,3 +52,16 @@
 @media(max-width:560px){.heroProgress{left:var(--gutter);right:auto}.heroProgress small{display:none}.heroCopy{left:var(--gutter);right:var(--gutter)}.heroTitle{font-size:clamp(3.55rem,17vw,5.15rem)}.heroCopy>p:last-child{font-size:.82rem}.manifesto{padding-block:5.5rem}.manifesto h2{max-width:100%;font-size:clamp(2.85rem,12vw,4rem);line-height:.92;overflow-wrap:normal;word-break:normal}.manifesto>div{grid-template-columns:1fr}.overviewSticky{padding-block:5rem}.overviewVisual{height:48svh}.overviewCopy h2{font-size:clamp(3rem,13vw,4.6rem)}.overviewCopy nav a{min-height:54px}.story{padding-block:5.5rem}.storyMedia,.commercial .storyMedia,.hospitality .storyMedia,.retail .storyMedia,.office .storyMedia,.outdoor .storyMedia{height:56svh;min-height:25rem}.storySecondary,.residential .storySecondary,.commercial .storySecondary,.hospitality .storySecondary,.retail .storySecondary,.office .storySecondary,.outdoor .storySecondary{right:.75rem;width:48%;height:36%}.storyCopy h2,.residential .storyCopy h2,.commercial .storyCopy h2,.hospitality .storyCopy h2{max-width:100%;font-size:clamp(2.55rem,11.7vw,3.6rem);line-height:.95;letter-spacing:-.055em;overflow-wrap:normal;word-break:normal;white-space:nowrap}.storyCopy>a{font-size:.62rem}.discovery{padding-block:5.5rem}.discovery header h2{font-size:clamp(3rem,13vw,4.6rem)}.enquiry{min-height:auto;padding-block:6rem}.enquiry h2{max-width:100%;font-size:clamp(3.2rem,15vw,4.8rem);line-height:.82;overflow-wrap:normal;word-break:normal}.enquiry>div{display:grid}.enquiry a{min-width:100%}}
 @media(prefers-reduced-motion:reduce){.hero{height:100svh}.heroMedia,.heroCopy,.storyMain,.storySecondary,.storyCopy{transform:none!important;clip-path:none!important;opacity:1!important}.overview{height:auto}.overviewSticky{position:relative}.overviewVisual>div{transition:none}.storyMain img{transform:none!important}.heroProgress{display:none}.enquiry a,.storyCopy>a svg{transition:none}}
 .storyCopy>a::before{background:linear-gradient(105deg,var(--rust),var(--icon-stone-grey))}
+
+@media(max-width:899px) {
+  .heroTitle { font-size:clamp(2.5rem,11vw,6rem); line-height:1.08; letter-spacing:-.035em; overflow-wrap:break-word; }
+  .storyCopy,.overviewCopy,.manifesto>div { min-width:0; }
+  .storyCopy h2,.residential .storyCopy h2,.commercial .storyCopy h2,.hospitality .storyCopy h2 { font-size:clamp(2rem,8.5vw,4.5rem); white-space:normal; line-height:1.1; letter-spacing:-.025em; overflow-wrap:break-word; }
+  .enquiry h2,.manifesto h2 { font-size:clamp(2.25rem,9vw,4.75rem); line-height:1.08; overflow-wrap:break-word; }
+  .enquiry a { min-width:0; width:100%; gap:1rem; }
+  .productPreview a { min-width:0; overflow-wrap:anywhere; }
+}
+@media(max-height:600px) and (max-width:899px) {
+  .heroSticky { height:auto; min-height:100svh; }
+  .heroCopy { position:relative; left:auto; right:auto; bottom:auto; padding:calc(var(--header-height) + 2rem) var(--gutter) 5rem; }
+}

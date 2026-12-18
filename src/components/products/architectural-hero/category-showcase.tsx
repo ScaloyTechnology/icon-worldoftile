@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { loadGsap } from "@/animations/load-gsap";

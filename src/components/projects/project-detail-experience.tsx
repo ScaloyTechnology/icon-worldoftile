@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Arrow } from "@/components/arrow";

@@ -10,6 +10,7 @@ import type { SiteLogo } from "@/types/contact-settings";
 import { Arrow } from "./arrow";
 import { MeetIconNavigation } from "./meet-icon-navigation";
 import { ProductsNavigation } from "./products-navigation";
+import { HOME_CINEMATIC_EVENT, cinematicHidesHeader, type HomeCinematicPhase } from "@/lib/animation/home-cinematic";
 
 // Use the serialized server snapshot on the first client render too. Keeping
 // a separate client import can mix old HTML with a new menu during refreshes.
@@ -26,10 +27,9 @@ export function SiteHeader({ logo, navigation }: Readonly<{ logo: SiteLogo; navi
   const previousOverflow = useRef<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
-  const [sequenceVisibility, setSequenceVisibility] = useState({ pathname, complete: false });
-  // Hidden in the server HTML too, so navigation cannot flash over the intro.
-  const sequenceHidden = pathname === "/"
-    && (sequenceVisibility.pathname !== pathname || !sequenceVisibility.complete);
+  const [cinematicVisibility, setCinematicVisibility] = useState({ pathname, hidden: false });
+  // The initial header is visible in SSR and hydration for the loader handoff.
+  const sequenceHidden = pathname === "/" && cinematicVisibility.pathname === pathname && cinematicVisibility.hidden;
   const isCurrent = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
   useEffect(() => { dialog.current?.close(); }, [pathname]);
@@ -41,15 +41,10 @@ export function SiteHeader({ logo, navigation }: Readonly<{ logo: SiteLogo; navi
       const value = window.scrollY > 24 ? "true" : "false";
       const currentHeader = header.current;
       if (!currentHeader) return;
-      const sequence = pathname === "/" ? document.querySelector<HTMLElement>("[data-frame-hero]") : null;
-      const stage = sequence?.firstElementChild;
-      // The sticky stage finishes when the section's bottom reaches its height.
-      // Wait until content below it starts entering the viewport before revealing.
-      const complete = pathname !== "/" || Boolean(sequence
-        && sequence.getBoundingClientRect().bottom < Math.min(window.innerHeight, stage?.clientHeight || window.innerHeight));
-      setSequenceVisibility(previous => previous.pathname === pathname && previous.complete === complete
-        ? previous : { pathname, complete });
-      if (!complete && dialog.current?.open) dialog.current.close();
+      const hero = pathname === "/" ? document.querySelector<HTMLElement>("[data-cinematic-hero]") : null;
+      const hidden = pathname === "/" && cinematicHidesHeader(hero?.dataset.cinematicPhase);
+      setCinematicVisibility(previous => previous.pathname === pathname && previous.hidden === hidden ? previous : { pathname, hidden });
+      if (hidden && dialog.current?.open) dialog.current.close();
       if (currentHeader.dataset.scrolled !== value) currentHeader.dataset.scrolled = value;
 
       const footer = document.querySelector<HTMLElement>(".site-footer");
@@ -61,12 +56,12 @@ export function SiteHeader({ logo, navigation }: Readonly<{ logo: SiteLogo; navi
       );
       const footerTheme = overlapsFooter ? "dark" : "light";
       if (currentHeader.dataset.footerTheme !== footerTheme) currentHeader.dataset.footerTheme = footerTheme;
-      const hero = document.querySelector<HTMLElement>("[data-home-hero]");
-      const heroBounds = hero?.getBoundingClientRect();
+      const homeHero = document.querySelector<HTMLElement>("[data-home-hero]");
+      const heroBounds = homeHero?.getBoundingClientRect();
       const heroTheme = heroBounds && heroBounds.top <= currentHeader.offsetHeight && heroBounds.bottom > currentHeader.offsetHeight / 2
         ? "dark" : "light";
       if (currentHeader.dataset.heroTheme !== heroTheme) currentHeader.dataset.heroTheme = heroTheme;
-      // One tone controller for the fixed frame hero and the moved product hero.
+      // Preserve the existing tone controller for homepage and product sections.
       if (pathname === "/" || pathname === "/products") {
         const sampleY = Math.max(24, currentHeader.offsetHeight / 2);
         const section = Array.from(document.querySelectorAll<HTMLElement>("[data-home-header-tone], [data-header-theme]"))
@@ -80,15 +75,23 @@ export function SiteHeader({ logo, navigation }: Readonly<{ logo: SiteLogo; navi
       }
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const cinematicChange = (event: Event) => {
+      if (pathname !== "/") return;
+      const next = (event as CustomEvent<{ phase: HomeCinematicPhase }>).detail?.phase;
+      setCinematicVisibility({ pathname, hidden: cinematicHidesHeader(next) });
+      schedule();
+    };
     update();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    window.addEventListener(HOME_CINEMATIC_EVENT, cinematicChange);
     const resize = new ResizeObserver(schedule);
     resize.observe(document.body);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      window.removeEventListener(HOME_CINEMATIC_EVENT, cinematicChange);
       resize.disconnect();
       if (header.current) delete header.current.dataset.footerTheme;
       if (header.current) delete header.current.dataset.heroTheme;

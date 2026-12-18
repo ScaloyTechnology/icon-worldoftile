@@ -1,195 +1,150 @@
 "use client";
-
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { markPageAssetsReady, MOTION_READY_EVENT, SITE_LOADER_COMPLETE_EVENT } from "@/lib/animation/site-loader";
+import { markPageAssetsReady, SITE_LOADER_COMPLETE_EVENT } from "@/lib/animation/site-loader";
+import { BRAND_LOGO } from "@/lib/brand";
 import { BrandLoader, LOADER_EXIT_MS, type LoaderPhase } from "./brand-loader";
 
-type LoadingState = { pathname: string; phase: LoaderPhase; progress: number; message?: string };
-type ImageState = { source: string; status: "waiting" | "decoding" | "ready" | "error"; cleanup: () => void };
+const OUTLINE_HOLD_MS = 250;
+const PRESENTATION_MS = 2200;
 
-/** Home waits for the entire sequence, page images and hydrated motion setup. */
+/** One arrival per layout mount. Route changes never replay a full-screen loader. */
 export function SiteLoader() {
   const pathname = usePathname();
-  const [hydrated, setHydrated] = useState(false);
-  const [state, setState] = useState<LoadingState>({ pathname, phase: "loading", progress: 0 });
-  const active: LoadingState = state.pathname === pathname ? state : { pathname, phase: "loading", progress: 0 };
+  const firstPath = useRef(pathname);
+  const completed = useRef(false);
+  const [phase, setPhase] = useState<LoaderPhase>("loading");
+  const [progress, setProgress] = useState(0);
+  const [logoSrc, setLogoSrc] = useState(BRAND_LOGO.src);
 
   useLayoutEffect(() => {
     let disposed = false;
     let leaving = false;
+    let settled = false;
     let frame = 0;
-    let exitTimer = 0;
-    let progress = 0;
-    let message: string | undefined;
-    let slow = false;
-    let assetsPublished = false;
-    let stableFrames = 0;
-    const watched = new Map<HTMLImageElement, ImageState>();
+    let deadline = 0;
+    let endTimer = 0;
+    let fillTimer = 0;
+    let presentationTimer = 0;
+    const startedAt = performance.now();
+    const animations: Animation[] = [];
+    let destination: HTMLImageElement | null = null;
+    let watchedLogo: HTMLImageElement | null = null;
+    const overlay = document.querySelector<HTMLElement>("[data-site-loader]");
+    const mark = overlay?.querySelector<HTMLElement>("[data-loader-logo]");
+    const backdrop = overlay?.querySelector<HTMLElement>("[data-loader-backdrop]");
     const site = document.querySelector(".public-site") ?? document.body;
-    delete document.documentElement.dataset.iconAssetsPath;
-    setHydrated(true);
-    setState({ pathname, phase: "loading", progress: 0 });
-    document.documentElement.classList.add("site-is-loading");
-    document.body.setAttribute("aria-busy", "true");
-
-    const publish = (value: number, nextMessage?: string) => {
-      const next = Math.max(progress, Math.min(99, Math.round(value)));
-      if (disposed || leaving || (next === progress && nextMessage === message)) return;
-      progress = next;
-      message = nextMessage;
-      setState({ pathname, phase: "loading", progress, message });
-    };
-    const stopWatching = () => {
-      observer.disconnect();
-      watched.forEach(item => item.cleanup());
-      watched.clear();
-      window.removeEventListener(MOTION_READY_EVENT, schedule);
-      document.fonts.removeEventListener("loadingdone", schedule);
-      document.fonts.removeEventListener("loadingerror", schedule);
-      clearTimeout(slowTimer);
-      cancelAnimationFrame(frame);
-      frame = 0;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const complete = () => {
+      if (disposed || settled) return;
+      settled = true;
+      clearTimeout(endTimer);
+      clearTimeout(fillTimer);
+      clearTimeout(presentationTimer);
+      window.removeEventListener("resize", interruptTransition);
+      window.removeEventListener("scroll", interruptTransition);
+      reduced.removeEventListener("change", interruptTransition);
+      completed.current = true;
+      setPhase("hidden");
+      window.dispatchEvent(new CustomEvent(SITE_LOADER_COMPLETE_EVENT, { detail: { pathname } }));
     };
     const finish = () => {
       if (disposed || leaving) return;
+      const firstArrival = !completed.current && firstPath.current === pathname;
+      const remaining = PRESENTATION_MS - (performance.now() - startedAt);
+      if (firstArrival && !reduced.matches && remaining > 0) {
+        if (!presentationTimer) presentationTimer = window.setTimeout(() => {
+          presentationTimer = 0;
+          finish();
+        }, remaining);
+        return;
+      }
       leaving = true;
-      stopWatching();
-      setState({ pathname, phase: "leaving", progress: 100 });
-      exitTimer = window.setTimeout(() => {
-        if (disposed) return;
-        setState({ pathname, phase: "hidden", progress: 100 });
-        document.documentElement.classList.remove("site-is-loading");
-        document.body.removeAttribute("aria-busy");
-        window.dispatchEvent(new CustomEvent(SITE_LOADER_COMPLETE_EVENT, { detail: { pathname } }));
-        window.dispatchEvent(new Event("resize"));
-      }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : LOADER_EXIT_MS);
+      observer.disconnect();
+      clearTimeout(deadline);
+      watchedLogo?.removeEventListener("load", schedule);
+      watchedLogo?.removeEventListener("error", schedule);
+      markPageAssetsReady(pathname);
+      if (completed.current || firstPath.current !== pathname || reduced.matches || !mark || !backdrop || typeof mark.animate !== "function") { complete(); return; }
+      setProgress(1);
+      setPhase("leaving");
+      destination = document.querySelector<HTMLImageElement>(".site-header .wordmark img");
+      if (destination) {
+        const from = mark.getBoundingClientRect();
+        const artwork = mark.querySelector<SVGGraphicsElement>("[data-loader-artwork]")?.getBoundingClientRect() ?? from;
+        const to = destination.getBoundingClientRect();
+        const headerHidden = destination.closest(".site-header")?.getAttribute("data-sequence-hidden") === "true";
+        if (!headerHidden && to.width && to.height && artwork.width && artwork.height && destination.complete && destination.naturalWidth) {
+          const filter = getComputedStyle(destination).filter;
+          const scaleX = to.width / artwork.width;
+          const scaleY = to.height / artwork.height;
+          // Align the artwork itself, excluding its protective SVG padding.
+          const x = to.left - from.left - (artwork.left - from.left) * scaleX;
+          const y = to.top - from.top - (artwork.top - from.top) * scaleY;
+          // Filling finishes before the reveal. CSS temporarily hides the
+          // header logo without mutating React-owned hydration attributes.
+          animations.push(mark.animate([
+            { transform: "translate(0,0) scale(1,1)", filter: "none" },
+            { transform: `translate(${x}px,${y}px) scale(${scaleX},${scaleY})`, filter },
+          ], { duration: LOADER_EXIT_MS, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }));
+        } else animations.push(mark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LOADER_EXIT_MS, fill: "forwards" }));
+      } else animations.push(mark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LOADER_EXIT_MS, fill: "forwards" }));
+      animations.push(backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LOADER_EXIT_MS, easing: "ease-out", fill: "forwards" }));
+      // A resize/scroll during handoff ends it at the real header position.
+      endTimer = window.setTimeout(complete, LOADER_EXIT_MS);
     };
-    function schedule() {
-      if (!disposed && !leaving && !frame) frame = requestAnimationFrame(inspect);
-    }
-    function imageState(image: HTMLImageElement) {
-      // Home preloads its full presentation; other routes keep offscreen images lazy.
-      if (image.loading === "lazy") image.loading = "eager";
-      const source = image.currentSrc || image.src;
-      let item = watched.get(image);
-      if (!item || item.source !== source) {
-        item?.cleanup();
-        image.addEventListener("load", schedule);
-        image.addEventListener("error", schedule);
-        item = { source, status: "waiting", cleanup: () => {
-          image.removeEventListener("load", schedule);
-          image.removeEventListener("error", schedule);
-        } };
-        watched.set(image, item);
-      }
-      if (item.status === "waiting" && image.complete) {
-        if (!image.naturalWidth) item.status = "error";
-        else {
-          item.status = "decoding";
-          const current = item;
-          const decoded = typeof image.decode === "function" ? image.decode() : Promise.resolve();
-          void decoded.then(() => {
-            if (disposed || watched.get(image) !== current) return;
-            current.status = "ready";
-            schedule();
-          }, () => {
-            if (disposed || watched.get(image) !== current) return;
-            current.status = "error";
-            schedule();
-          });
-        }
-      }
-      return item.status;
-    }
-    function inspect() {
+    const inspect = () => {
       frame = 0;
       if (disposed || leaving) return;
-      const main = document.getElementById("main");
-      const pending = !main || Boolean(site.querySelector("[data-route-pending]"))
-        || (pathname === "/" && Boolean(site.querySelector("[data-home-content-pending]")));
-      const hero = main?.querySelector<HTMLElement>("[data-frame-hero]");
-      const framesReady = pathname !== "/" || hero?.dataset.frameLoadReady === "true";
-      const frameError = hero?.dataset.frameLoadError === "true";
-      const homeMotionPending = pathname === "/" && Boolean(site.querySelector('[data-home-motion-ready="false"]'));
-      const images = Array.from(site.querySelectorAll<HTMLImageElement>("img")).filter(image => {
-        if (image.closest(".site-loader-shell")) return false;
-        // Never change a streamed image's loading attribute before its owner
-        // hydrates. Its mounted motion boundary will wake this observer.
-        if (pathname === "/" && image.closest('[data-home-motion-ready="false"]')) return false;
-        // The canvas reports its own decoded and painted state.
-        if (image.closest("[data-frame-hero]") && hero?.dataset.painted === "true") return false;
-        if (!image.getAttribute("src") && !image.getAttribute("srcset")) return false;
-        if (pathname === "/") return true;
-        if (image.dataset.initialImage === "true") return true;
-        const bounds = image.getBoundingClientRect();
-        return bounds.width > 0 && bounds.height > 0 && bounds.bottom > 0 && bounds.top < window.innerHeight
-          && bounds.right > 0 && bounds.left < window.innerWidth;
-      });
-      const present = new Set(images);
-      watched.forEach((item, image) => {
-        if (!present.has(image)) { item.cleanup(); watched.delete(image); }
-      });
-      let decoded = 0;
-      let failures = 0;
-      images.forEach(image => {
-        const status = imageState(image);
-        if (status === "ready") decoded += 1;
-        if (status === "error") failures += 1;
-      });
-      const fontsReady = document.fonts.status === "loaded";
-      const imageProgress = images.length ? decoded / images.length : pending ? 0 : 1;
-      const frameProgress = pathname === "/" ? (Number(hero?.dataset.frameLoadProgress) || 0) / 100 : 1;
-      const assetsReady = !pending && !homeMotionPending && framesReady && !frameError && decoded === images.length && fontsReady;
-      if (assetsReady && !assetsPublished) {
-        assetsPublished = true;
-        markPageAssetsReady(pathname);
+      const headerLogo = document.querySelector<HTMLImageElement>(".site-header .wordmark img");
+      if (headerLogo) setLogoSrc(headerLogo.currentSrc || headerLogo.src);
+      if (headerLogo !== watchedLogo) {
+        watchedLogo?.removeEventListener("load", schedule);
+        watchedLogo?.removeEventListener("error", schedule);
+        watchedLogo = headerLogo;
+        watchedLogo?.addEventListener("load", schedule);
+        watchedLogo?.addEventListener("error", schedule);
       }
-      const motionReady = document.documentElement.dataset.iconMotionPath === pathname
-        && document.documentElement.dataset.iconMotionReady === "true"
-        && !homeMotionPending;
-      const visualsReady = !Array.from(main?.querySelectorAll<HTMLElement>('[data-render-ready="false"], [data-tile-motion-ready="false"]') ?? []).some(visual => {
-        // Offscreen canvases intentionally pause; a restored scroll position
-        // must not wait for an invisible animation to run.
-        const bounds = visual.getBoundingClientRect();
-        return bounds.width > 0 && bounds.height > 0 && bounds.bottom > 0 && bounds.top < window.innerHeight;
-      });
-      const progressValue = pathname === "/"
-        ? imageProgress * 15 + frameProgress * 75 + (fontsReady ? 5 : 0) + (motionReady && visualsReady ? 4 : 0)
-        : imageProgress * 45 + frameProgress * 35 + (fontsReady ? 10 : 0) + (motionReady && visualsReady ? 9 : 0);
-      publish(progressValue,
-        frameError ? "The surface images could not load. Please reload to try again."
-          : failures ? "Some images could not load. Please reload to try again."
-          : slow ? "Still preparing the images and animations. Please wait, or reload to try again." : undefined);
-      if (assetsReady && motionReady && visualsReady) {
-        // Let decoded images and measured animation layouts reach the screen.
-        stableFrames += 1;
-        if (stableFrames >= 2) finish();
-        else schedule();
-      } else stableFrames = 0;
-    }
+      const main = document.getElementById("main");
+      const logoReady = completed.current || reduced.matches || !headerLogo || headerLogo.complete;
+      if (logoReady && main && !site.querySelector("[data-route-pending]")) finish();
+    };
+    const schedule = () => { if (!frame && !leaving) frame = requestAnimationFrame(inspect); };
+    const interruptTransition = () => {
+      if (leaving) complete();
+      else if (reduced.matches) schedule();
+    };
     const observer = new MutationObserver(schedule);
-    observer.observe(site, {
-      childList: true, subtree: true, attributes: true,
-      attributeFilter: ["data-frame-load-progress", "data-frame-load-ready", "data-frame-load-error", "data-painted", "data-render-ready", "data-tile-motion-ready", "data-home-motion-ready", "src", "srcset", "sizes"],
-    });
-    window.addEventListener(MOTION_READY_EVENT, schedule);
-    document.fonts.addEventListener("loadingdone", schedule);
-    document.fonts.addEventListener("loadingerror", schedule);
-    void document.fonts.ready.then(schedule);
-    // Slow assets change the message, never get marked ready by a timer.
-    const slowTimer = window.setTimeout(() => { slow = true; schedule(); }, 20000);
+    observer.observe(site, { childList: true, subtree: true });
+    window.addEventListener("resize", interruptTransition, { passive: true });
+    window.addEventListener("scroll", interruptTransition, { passive: true });
+    reduced.addEventListener("change", interruptTransition);
+    if (completed.current || firstPath.current !== pathname) { setPhase("hidden"); completed.current = true; }
+    else {
+      setProgress(0);
+      // A deliberate first-arrival presentation, not a download percentage.
+      // Keep the outline visible, fill slowly, then hold the completed mark.
+      fillTimer = window.setTimeout(() => setProgress(1), OUTLINE_HOLD_MS);
+    }
+    // A stalled stream must not trap visitors behind branding. This is a
+    // maximum readiness wait, independent of the brief logo presentation.
+    deadline = window.setTimeout(finish, 4000);
     schedule();
     return () => {
       disposed = true;
-      clearTimeout(exitTimer);
-      stopWatching();
-      document.documentElement.classList.remove("site-is-loading");
-      delete document.documentElement.dataset.iconAssetsPath;
-      document.body.removeAttribute("aria-busy");
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      clearTimeout(deadline);
+      clearTimeout(endTimer);
+      clearTimeout(fillTimer);
+      clearTimeout(presentationTimer);
+      watchedLogo?.removeEventListener("load", schedule);
+      watchedLogo?.removeEventListener("error", schedule);
+      animations.forEach(animation => animation.cancel());
+      window.removeEventListener("resize", interruptTransition);
+      window.removeEventListener("scroll", interruptTransition);
+      reduced.removeEventListener("change", interruptTransition);
     };
   }, [pathname]);
-
-  return <BrandLoader key={pathname} phase={active.phase} progress={hydrated ? active.progress : undefined} message={active.message}
-    onRetry={() => window.location.reload()} label="Loading ICON page" />;
+  return <BrandLoader phase={phase} progress={progress} logoSrc={logoSrc} />;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import { Component, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { preload } from "react-dom";
 import type { HomepageHeroCategory } from "@/types/homepage-content";

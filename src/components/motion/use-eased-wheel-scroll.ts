@@ -6,8 +6,8 @@ import { useEffect } from "react";
  * Precision gestures retain OS momentum; wheel notches get a short eased coast. */
 export function useEasedWheelScroll(pathname: string) {
   useEffect(() => {
-    // The frame hero owns its visual easing. Intercepting its wheel input as
-    // well adds a second momentum tail and delays direction changes.
+    // The homepage film owns its entry gesture. Keep all later homepage
+    // scrolling native rather than adding a competing momentum controller.
     if (pathname === "/") return;
     const enabled = window.matchMedia("(pointer: fine) and (min-width: 761px) and (prefers-reduced-motion: no-preference)");
     let frame = 0;

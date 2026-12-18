@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { ProjectGalleryItem } from "@/types/projects";

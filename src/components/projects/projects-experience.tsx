@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadGsap } from "@/animations/load-gsap";
@@ -21,7 +21,7 @@ function ProjectImage({ media, priority = false, sizes }: Readonly<{ media: Proj
     alt={media.alt}
     fill
     priority={priority}
-    quality={88}
+    quality={75}
     sizes={sizes}
     src={media.src}
     style={{ objectFit: "cover", objectPosition: media.position ?? "50% 50%" }}

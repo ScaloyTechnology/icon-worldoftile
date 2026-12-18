@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Arrow } from "@/components/arrow";
@@ -140,7 +140,7 @@ export function ApplicationsExperience({ data, embedded = false }: Readonly<{ da
             alt={data.hero.media.alt}
             fill
             priority={!embedded}
-            quality={95}
+            quality={90}
             sizes="100vw"
             src={data.hero.media.src}
             style={{ objectFit: "cover", objectPosition: data.hero.media.position }}
@@ -208,11 +208,11 @@ export function ApplicationsExperience({ data, embedded = false }: Readonly<{ da
           </header>
           <div className={styles.storyMedia}>
             <figure className={styles.storyMain} data-application-main>
-              <Image alt={application.heroMedia.alt} fill quality={95} sizes="(max-width: 899px) 100vw, 72vw" src={application.heroMedia.src} style={{ objectFit: "cover", objectPosition: application.heroMedia.position }} />
+              <Image alt={application.heroMedia.alt} fill quality={75} sizes="(max-width: 899px) 100vw, 72vw" src={application.heroMedia.src} style={{ objectFit: "cover", objectPosition: application.heroMedia.position }} />
               <figcaption>Material in context <span>{application.index}</span></figcaption>
             </figure>
             {secondary ? <figure className={styles.storySecondary} data-application-secondary>
-              <Image alt={secondary.alt} fill quality={90} sizes="(max-width: 899px) 82vw, 29vw" src={secondary.src} style={{ objectFit: "cover", objectPosition: secondary.position }} />
+              <Image alt={secondary.alt} fill quality={90} sizes="(max-width: 899px) 44vw, 29vw" src={secondary.src} style={{ objectFit: "cover", objectPosition: secondary.position }} />
             </figure> : null}
           </div>
           {application.products.length ? <div className={styles.productPreview} aria-label={`${application.name} products`}>

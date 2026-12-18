@@ -23,9 +23,6 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
   const stageRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLOListElement>(null);
-  const progressRef = useRef<HTMLSpanElement>(null);
-  const counterRef = useRef<HTMLSpanElement>(null);
-  const captionRef = useRef<HTMLParagraphElement>(null);
   const mobileDetailsRef = useRef<HTMLDivElement>(null);
   const interactionRef = useRef<(index: number, action?: "open" | "close" | "toggle") => void>(() => {});
   const items = useMemo(() => content.items
@@ -58,7 +55,6 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
       const slots = entries.map(entry => entry.querySelector<HTMLElement>("[data-popup-slot]")!);
       const labels = entries.map(entry => entry.querySelector<HTMLElement>(`.${styles.label}`)!);
       const nodes = entries.map(entry => entry.querySelector<HTMLElement>("[data-journey-node]")!);
-      const setProgress = gsap.quickSetter(progressRef.current!, "scaleX");
       const mobile = window.matchMedia("(max-width: 767px)");
       const intro = INTRO_SCROLL_VH / SCROLL_PER_STEP_VH * PHASE.complete;
       const total = intro + items.length * PHASE.complete + OUTRO_SCROLL_VH / SCROLL_PER_STEP_VH * PHASE.complete;
@@ -88,9 +84,8 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
         const width = viewport.clientWidth;
         const rootBounds = root.getBoundingClientRect();
         const viewportBounds = viewport.getBoundingClientRect();
-        const statusBounds = root.querySelector<HTMLElement>(`.${styles.status}`)!.getBoundingClientRect();
         const topLimit = viewportBounds.top + 8;
-        const bottomLimit = statusBounds.top - 16;
+        const bottomLimit = Math.min(viewportBounds.bottom, rootBounds.bottom) - 16;
         const availableHeight = Math.max(0, bottomLimit - topLimit);
         setProperty(root, "--journey-panel-height", `${availableHeight}px`);
         setProperty(root, "--journey-panel-bottom", `${rootBounds.bottom - bottomLimit}px`);
@@ -119,7 +114,7 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
           const below = bounds.top + labelHeight + 12;
           const above = bounds.top - bounds.height - 12;
           // Prefer the space beneath the label; the lower row opens upward
-          // when a full card would otherwise cross the progress bar.
+          // when a full card would otherwise cross the viewport edge.
           const placement = below + bounds.height <= bottomLimit ? "below"
             : above >= topLimit ? "above" : "contained";
           const popupTop = placement === "below" ? below : placement === "above" ? above
@@ -195,10 +190,7 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
         root.style.removeProperty("--journey-header-height");
         root.style.removeProperty("--journey-panel-height");
         root.style.removeProperty("--journey-panel-bottom");
-        progressRef.current?.style.removeProperty("transform");
-        delete root.dataset.started;
         delete root.dataset.closing;
-        delete root.dataset.caption;
         delete root.dataset.mobileDetail;
         entries.forEach(entry => {
           delete entry.dataset.interactiveOpen;
@@ -313,19 +305,8 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
             if (selected >= 0) buttons[selected]?.removeAttribute("aria-current");
             selected = current;
             if (current >= 0) buttons[current]!.setAttribute("aria-current", "step");
-            const number = Math.max(1, current + 1);
-            if (counterRef.current) {
-              counterRef.current.firstChild!.textContent = `${String(number).padStart(2, "0")} `;
-              counterRef.current.setAttribute("aria-label", `Milestone ${number} of ${items.length}`);
-            }
-            if (captionRef.current) captionRef.current.textContent = current >= 0 ? `${items[current]!.year} — ${items[current]!.name}` : "";
           }
-          // Update only the progress bar's transform, not an inherited custom
-          // property that invalidates styles throughout the pinned section.
-          setProgress(sequence.progress());
-          setFlag("started", position >= PHASE.checkpoint);
           setFlag("closing", position >= items.length * PHASE.complete);
-          setFlag("caption", current >= 0 && position - current * PHASE.complete >= PHASE.location);
         };
         sequence.eventCallback("onUpdate", sync);
         // Pin the outer section once. GSAP alone owns its spacer, range and
@@ -384,7 +365,6 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
     <div className={styles.stage} ref={stageRef}>
       <div className={styles.inner}>
         <header className={styles.heading}>
-          <p className={styles.eyebrow}>{content.eyebrow}</p>
           <h2 id="meet-journey-title">{content.title}</h2>
         </header>
         <div className={styles.viewport} ref={viewportRef}>
@@ -450,14 +430,6 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
               {item.location && <p className={styles.cardLocation}>{item.location}</p>}
               {item.detail && <p className={styles.message}>{item.detail}</p>}
             </div>)}
-        </div>
-        <div className={styles.status}>
-          <div className={styles.overall} aria-hidden="true"><span ref={progressRef} /></div>
-          <span className={styles.counter} ref={counterRef} aria-label={`Milestone 1 of ${items.length}`}>
-            {"01 "}<span>/ {String(items.length).padStart(2, "0")}</span>
-          </span>
-          <p className={styles.cue}>Scroll <span aria-hidden="true">↓</span></p>
-          <p className={styles.closing} ref={captionRef} />
         </div>
       </div>
     </div>

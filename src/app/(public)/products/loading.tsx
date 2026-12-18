@@ -1,1 +1,1 @@
-export { default } from "../loading";
+export { ProductLibrarySkeleton as default } from "@/components/products/product-library-skeleton";

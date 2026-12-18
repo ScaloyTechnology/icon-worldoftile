@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -284,7 +284,7 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
           </ol>
         </div>
         <div className="meet-machinery">
-          <span className="eyebrow">Machinery / Technology partners</span>
+          <span className="eyebrow">Technology partners</span>
           {content.technology.machineryPartners.length ? <p>{content.technology.machineryPartners.map((partner) => partner.name).join(" / ")}</p> : <p>{content.technology.machineryStatusLabel}</p>}
         </div>
       </section>
@@ -304,7 +304,7 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
           <ol>{content.quality.items.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span>{item}</li>)}</ol>
           <div className="meet-quality__marks" aria-label="Certification marks shown in the company profile">{content.quality.marks.map((mark) => <span key={mark}>{mark}</span>)}</div>
         </div>
-        <div className="meet-quality__media"><StoryMedia media={content.quality.media} sizes="(max-width: 1023px) 100vw, 48vw" /><span className="eyebrow">Process-wise checkpoints</span></div>
+        <div className="meet-quality__media"><StoryMedia media={content.quality.media} sizes="(max-width: 1023px) 100vw, 48vw" /></div>
       </section>
 
       <section id="how-tiles-are-made" className="meet-process" aria-labelledby="meet-process-title">
@@ -314,14 +314,14 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
 
       <section id="certifications" className="meet-certifications" aria-labelledby="meet-certifications-title">
         <header className="meet-section-head meet-section-head--dark-copy">
-          <p className="eyebrow">{content.certifications.eyebrow}</p><h2 id="meet-certifications-title">{content.certifications.title}</h2><p>{content.certifications.description}</p>
+          <p className="eyebrow">{content.certifications.eyebrow}</p><h2 id="meet-certifications-title">{content.certifications.title}</h2>
         </header>
         <ol className="meet-certifications__rail">
           {content.certifications.items.map((item, index) => (
             <li key={item.id}>
               <div className="meet-certifications__mark" aria-hidden="true">{item.logoSrc ? <Image alt="" height={104} src={item.logoSrc} width={180} /> : String(index + 1).padStart(2, "0")}</div>
-              <div><span className="eyebrow">Profile mark</span><h3>{item.label}</h3><p>{item.supportingText}</p></div>
-              {item.documentHref ? <Link className="text-link" href={item.documentHref}>View document <Arrow /></Link> : <span className="meet-certifications__pending">Shown in company profile</span>}
+              <h3>{item.label}</h3>
+              {item.documentHref ? <Link className="text-link" href={item.documentHref}>View document <Arrow /></Link> : null}
             </li>
           ))}
         </ol>
@@ -337,7 +337,7 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
         <section className="meet-research" aria-labelledby="meet-research-title">
           <div className="meet-research__media"><StoryMedia media={content.research.media} sizes="(max-width: 1023px) 100vw, 55vw" /></div>
           <div className="meet-research__copy">
-            <p className="eyebrow">{content.research.eyebrow}</p><h2 id="meet-research-title">{content.research.title}</h2><p className="meet-research__statement">{content.research.statement}</p><p>{content.research.description}</p>
+            <p className="eyebrow">{content.research.eyebrow.replace(/^R&D\s*\/\s*/i, "")}</p><h2 id="meet-research-title">{content.research.title}</h2><p className="meet-research__statement">{content.research.statement}</p><p>{content.research.description}</p>
             <ul>{content.research.details.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span>{item}</li>)}</ul>
           </div>
         </section>
@@ -353,7 +353,7 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
 
         <section id="surface-vocabulary" className="meet-specifications" aria-labelledby="meet-specifications-title">
           <header><p className="eyebrow">{content.specifications.eyebrow}</p><h2 id="meet-specifications-title">{content.specifications.title}</h2></header>
-          <div className="meet-specifications__grid"><div><span className="eyebrow">Surfaces / {content.specifications.surfaces.length}</span><ul>{content.specifications.surfaces.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span>{item}</li>)}</ul></div><div><span className="eyebrow">Sizes / {content.specifications.sizes.length}</span><ul>{content.specifications.sizes.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span>{item}</li>)}</ul></div></div>
+          <div className="meet-specifications__grid"><div><span className="eyebrow">Surfaces</span><ul>{content.specifications.surfaces.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span>{item}</li>)}</ul></div><div><span className="eyebrow">Sizes</span><ul>{content.specifications.sizes.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span>{item}</li>)}</ul></div></div>
         </section>
       </section>
 
@@ -362,7 +362,7 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
           <p className="eyebrow">{content.values.eyebrow}</p><h2 id="meet-values-title">{content.values.title}</h2><p>{content.values.description}</p>
         </header>
         <div className="meet-values__list">
-          {content.values.items.map((item) => <article key={item.id}><span>{item.label}</span><h3 className="meet-values__word">{item.title}</h3><p>{item.description}</p></article>)}
+          {content.values.items.map((item) => <article key={item.id}><h3 className="meet-values__word">{item.title}</h3><p>{item.description}</p></article>)}
         </div>
       </section>
 

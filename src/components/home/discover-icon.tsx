@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
@@ -73,7 +73,7 @@ export function DiscoverIcon({ data }: { data: HomepageContentData }) {
   }, []);
 
   return <section aria-labelledby="discover-icon-title" className={styles.discover} data-home-header-tone="dark" id="discover-icon" ref={root}>
-    <header className={styles.chapter}><p>Discover ICON</p><span>Morbi / India</span></header>
+    <header className={styles.chapter}><p>Discover ICON</p></header>
     <div className={styles.spread}>
       <div className={styles.copy} data-discover-copy>
         <p className={styles.kicker}>The house of ICON</p>
@@ -83,13 +83,12 @@ export function DiscoverIcon({ data }: { data: HomepageContentData }) {
       </div>
       <div className={styles.visual}>
         <figure className={styles.mainImage} data-discover-main>
-          {data.discover.image.src ? <Image alt={data.discover.image.alt} fill loading="lazy" quality={90} sizes="(max-width: 899px) 90vw, 50vw" src={data.discover.image.src} style={{ objectFit: "cover", objectPosition: data.discover.image.position }} /> : null}
-          <figcaption>Material and space / ICON archive</figcaption>
+          {data.discover.image.src ? <Image alt={data.discover.image.alt} fill loading="lazy" quality={75} sizes="(max-width: 899px) 90vw, 50vw" src={data.discover.image.src} style={{ objectFit: "cover", objectPosition: data.discover.image.position }} /> : null}
         </figure>
         <div className={styles.detailPosition} data-discover-detail>
           <figure aria-label={data.surfaceArchiveImage.alt} className={styles.detail} tabIndex={0}>
             <div className={styles.detailImage}>
-              {data.surfaceArchiveImage.src ? <Image alt={data.surfaceArchiveImage.alt} fill loading="lazy" quality={95} sizes="(max-width: 899px) 35vw, 16vw" src={data.surfaceArchiveImage.src} style={{ objectFit: "cover", objectPosition: data.surfaceArchiveImage.position ?? "50% 50%" }} /> : null}
+              {data.surfaceArchiveImage.src ? <Image alt={data.surfaceArchiveImage.alt} fill loading="lazy" quality={75} sizes="(max-width: 899px) 35vw, 16vw" src={data.surfaceArchiveImage.src} style={{ objectFit: "cover", objectPosition: data.surfaceArchiveImage.position ?? "50% 50%" }} /> : null}
             </div>
             <figcaption><span>Material study</span><strong>Texture &amp; detail</strong></figcaption>
           </figure>

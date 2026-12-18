@@ -18,7 +18,8 @@ export function ExportCatalogueRefresh() {
       router.refresh();
     };
     const restore = (event: PageTransitionEvent) => { if (event.persisted) refresh(); };
-    refresh();
+    // The server already supplied fresh data; only refresh on a later return.
+    lastRequest.current = Date.now();
     window.addEventListener("focus", refresh);
     window.addEventListener("pageshow", restore);
     document.addEventListener("visibilitychange", refresh);

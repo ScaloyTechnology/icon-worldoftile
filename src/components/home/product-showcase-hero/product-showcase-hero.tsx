@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import Link from "next/link";
 import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { loadGsap } from "@/animations/load-gsap";
@@ -252,7 +252,7 @@ export function ProductShowcaseHero({ collections }: { collections: readonly Hom
               const offset = index;
               const distance = Math.abs(offset);
               return <Link data-collection-card aria-label={index === active ? `Explore ${collection.name}` : `Select ${collection.name}`} aria-current={index === active ? "true" : undefined} className={`${styles.card} ${index === active ? styles.active : ""}`} href={collection.href} key={collection.id} onClick={(event) => clickCard(event, index)} onFocus={(event) => { if (!drag.current && event.currentTarget.matches(":focus-visible")) select(index); }} ref={(node) => { cards.current[index] = node; }} style={{ "--offset": offset, "--scale": Math.max(.72, 1 - distance * .08), "--rotation": `${-offset * 4}deg`, "--brightness": Math.max(.38, 1 - distance * .22), "--visibility": Math.max(0, Math.min(1, 3 - distance)), zIndex: 100 - distance * 10 } as CSSProperties}>
-                <span className={styles.image}>{collection.image.src ? <Image alt={collection.image.alt} fill loading="lazy" quality={90} sizes="(max-width: 760px) 72vw, (max-width: 1200px) 34vw, 28vw" src={collection.image.src} style={{ objectFit: "cover", objectPosition: collection.image.position }} unoptimized={!collection.image.src.startsWith("/")} /> : null}</span>
+                <span className={styles.image}>{collection.image.src ? <Image alt={collection.image.alt} fill loading="lazy" quality={75} sizes="(max-width: 760px) 72vw, (max-width: 1200px) 34vw, 28vw" src={collection.image.src} style={{ objectFit: "cover", objectPosition: collection.image.position }} unoptimized={!collection.image.src.startsWith("/")} /> : null}</span>
                 <span className={styles.caption}><strong>{collection.name}</strong></span>
               </Link>;
             })}

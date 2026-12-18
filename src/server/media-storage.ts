@@ -40,7 +40,7 @@ function relativeUploadPath(storageKey: string) {
   return relative;
 }
 
-export async function readUploadedMedia(storageKey: string) {
+export async function findUploadedMediaFile(storageKey: string) {
   const relative = relativeUploadPath(storageKey);
   const roots = [
     configuredUploadRoot(),
@@ -51,8 +51,8 @@ export async function readUploadedMedia(storageKey: string) {
   for (const root of [...new Set(roots.map((item) => resolve(item)))]) {
     const path = safePath(root, relative);
     try {
-      const [contents, details] = await Promise.all([readFile(path), stat(path)]);
-      if (details.isFile()) return { contents, size: details.size };
+      const details = await stat(path);
+      if (details.isFile()) return { path, size: details.size, modifiedAt: details.mtime };
     } catch (cause) {
       if (typeof cause === "object" && cause !== null && "code" in cause && cause.code === "ENOENT") continue;
       throw cause;
@@ -61,7 +61,12 @@ export async function readUploadedMedia(storageKey: string) {
   return null;
 }
 
+export async function readUploadedMedia(storageKey: string) {
+  const file = await findUploadedMediaFile(storageKey);
+  return file ? { contents: await readFile(file.path), size: file.size } : null;
+}
+
 export function uploadedMediaContentType(storageKey: string) {
   const extension = storageKey.toLowerCase().split(".").pop();
-  return ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif", pdf: "application/pdf" } as Record<string, string>)[extension ?? ""] ?? "application/octet-stream";
+  return ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif", pdf: "application/pdf", mp4: "video/mp4", webm: "video/webm" } as Record<string, string>)[extension ?? ""] ?? "application/octet-stream";
 }

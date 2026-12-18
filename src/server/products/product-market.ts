@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
@@ -14,6 +15,21 @@ const payloadSchema = z.union([
   z.object({ markets: z.array(marketSchema).min(1).max(2) }).transform(({ markets }) => markets),
   z.object({ market: marketSchema }).transform(({ market }) => [market]),
 ]);
+
+// Only market keys are read here, never product/media records. Missing or
+// invalid legacy metadata retains the existing Domestic default.
+export const productMarketWhere = cache(async (market: ProductMarket): Promise<Prisma.ProductWhereInput> => {
+  const sections = await getDb().siteSection.findMany({
+    where: { page },
+    select: { key: true, content: { where: { locale: "en" }, take: 1, select: { payload: true } } },
+  });
+  const ids = sections.flatMap(section => {
+    const parsed = payloadSchema.safeParse(section.content[0]?.payload);
+    if (!parsed.success) return [];
+    return (market === "EXPORT" ? parsed.data.includes("EXPORT") : !parsed.data.includes("DOMESTIC")) ? [section.key] : [];
+  });
+  return { id: market === "EXPORT" ? { in: ids } : { notIn: ids } };
+});
 
 export async function getProductMarkets(productIds: readonly string[]): Promise<Map<string, ProductMarket[]>> {
   if (!productIds.length) return new Map();

@@ -10,7 +10,7 @@ export const mediaSelect = { approved: true, storageKey: true, alt: true, width:
 export const productListInclude = {
   previewMedia: { select: mediaSelect },
   primaryTexture: { select: mediaSelect },
-  images: { where: { media: { approved: true } }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }], take: 1, select: { media: { select: mediaSelect } } },
+  images: { where: { media: { approved: true, mimeType: { startsWith: "image/" } } }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }], take: 1, select: { media: { select: mediaSelect } } },
   collections: { where: { collection: { state: "PUBLISHED" } }, orderBy: { sortOrder: "asc" }, select: { collection: { select: { id: true, name: true } } } },
   attributes: { select: { value: { select: { label: true, definition: { select: { kind: true, filterable: true } } } } } },
   variants: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { size: { select: { label: true } }, thicknessMm: true } },
@@ -35,7 +35,7 @@ const attributeKey: Partial<Record<string, ProductFilterKey>> = {
   FINISH: "finishes", SURFACE: "surfaces", COLOUR: "colors", LOOK: "looks", ROOM: "locations", USAGE: "applications",
 };
 
-export function mapProductRow(row: ProductListRow, index: number): Product | null {
+export function mapProductRow(row: Pick<ProductListRow, "id" | "name" | "slug" | "code" | "description" | "sortOrder" | "isFeatured" | "publishedAt" | "previewMedia" | "primaryTexture" | "images" | "collections" | "attributes" | "variants">, index: number): Product | null {
   const primary = mappedProductMedia(row.previewMedia, row.name)
     ?? mappedProductMedia(row.primaryTexture, row.name)
     ?? mappedProductMedia(row.images[0]?.media, row.name);

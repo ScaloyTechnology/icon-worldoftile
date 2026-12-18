@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/reliable-image";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Arrow } from "@/components/arrow";
@@ -72,7 +72,7 @@ export function ProjectStoryPopup({
 
         <section className={styles.viewer} aria-label={`${project.title} image gallery`}>
           <figure className={styles.stage} key={active.src}>
-            <Image alt={active.alt} fill priority quality={92} sizes="(max-width: 840px) 100vw, 68vw" src={active.src} style={{ objectFit: "contain", objectPosition: active.position ?? "50% 50%" }} />
+            <Image alt={active.alt} fill priority quality={90} sizes="(max-width: 840px) 100vw, 68vw" src={active.src} style={{ objectFit: "contain", objectPosition: active.position ?? "50% 50%" }} />
             <figcaption><span>{active.alt}</span><small>{String(activeIndex + 1).padStart(2, "0")} / {String(images.length).padStart(2, "0")}</small></figcaption>
           </figure>
 
