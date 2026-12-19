@@ -27,5 +27,8 @@ export function productPageNumber(value: string | null) {
 
 export function productPageLinks(page: number, total: number): (number | "gap")[] {
   const pages = [...new Set([1, total, page - 1, page, page + 1].filter(value => value > 0 && value <= total))].sort((a, b) => a - b);
-  return pages.flatMap((value, index) => index && value - pages[index - 1] > 1 ? ["gap" as const, value] : [value]);
+  return pages.flatMap((value, index) => {
+    const previousPage = pages[index - 1];
+    return previousPage !== undefined && value - previousPage > 1 ? ["gap" as const, value] : [value];
+  });
 }
