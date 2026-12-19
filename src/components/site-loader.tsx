@@ -26,6 +26,7 @@ export function SiteLoader() {
     let endTimer = 0;
     let fillTimer = 0;
     let presentationTimer = 0;
+    let safetyTimer = 0;
     const startedAt = performance.now();
     const animations: Animation[] = [];
     let destination: HTMLImageElement | null = null;
@@ -38,6 +39,12 @@ export function SiteLoader() {
     const complete = () => {
       if (disposed || settled) return;
       settled = true;
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      watchedLogo?.removeEventListener("load", schedule);
+      watchedLogo?.removeEventListener("error", schedule);
+      clearTimeout(deadline);
+      clearTimeout(safetyTimer);
       clearTimeout(endTimer);
       clearTimeout(fillTimer);
       clearTimeout(presentationTimer);
@@ -45,6 +52,7 @@ export function SiteLoader() {
       window.removeEventListener("scroll", interruptTransition);
       reduced.removeEventListener("change", interruptTransition);
       completed.current = true;
+      markPageAssetsReady(pathname);
       setPhase("hidden");
       window.dispatchEvent(new CustomEvent(SITE_LOADER_COMPLETE_EVENT, { detail: { pathname } }));
     };
@@ -74,7 +82,7 @@ export function SiteLoader() {
         const artwork = mark.querySelector<SVGGraphicsElement>("[data-loader-artwork]")?.getBoundingClientRect() ?? from;
         const to = destination.getBoundingClientRect();
         const headerHidden = destination.closest(".site-header")?.getAttribute("data-sequence-hidden") === "true";
-        if (!headerHidden && to.width && to.height && artwork.width && artwork.height && destination.complete && destination.naturalWidth) {
+        if (mark.dataset.artworkReady === "true" && !headerHidden && to.width && to.height && artwork.width && artwork.height && destination.complete && destination.naturalWidth) {
           const filter = getComputedStyle(destination).filter;
           const scaleX = to.width / artwork.width;
           const scaleY = to.height / artwork.height;
@@ -95,7 +103,7 @@ export function SiteLoader() {
     };
     const inspect = () => {
       frame = 0;
-      if (disposed || leaving) return;
+      if (disposed || leaving || settled) return;
       const headerLogo = document.querySelector<HTMLImageElement>(".site-header .wordmark img");
       if (headerLogo) setLogoSrc(headerLogo.currentSrc || headerLogo.src);
       if (headerLogo !== watchedLogo) {
@@ -109,12 +117,14 @@ export function SiteLoader() {
       const logoReady = completed.current || reduced.matches || !headerLogo || headerLogo.complete;
       if (logoReady && main && !site.querySelector("[data-route-pending]")) finish();
     };
-    const schedule = () => { if (!frame && !leaving) frame = requestAnimationFrame(inspect); };
+    const schedule = () => { if (!frame && !leaving && !settled) frame = requestAnimationFrame(inspect); };
     const interruptTransition = () => {
       if (leaving) complete();
       else if (reduced.matches) schedule();
     };
     const observer = new MutationObserver(schedule);
+    // Independent of animation readiness: a failed handoff cannot trap the page.
+    safetyTimer = window.setTimeout(complete, 5500);
     observer.observe(site, { childList: true, subtree: true });
     window.addEventListener("resize", interruptTransition, { passive: true });
     window.addEventListener("scroll", interruptTransition, { passive: true });
@@ -138,6 +148,7 @@ export function SiteLoader() {
       clearTimeout(endTimer);
       clearTimeout(fillTimer);
       clearTimeout(presentationTimer);
+      clearTimeout(safetyTimer);
       watchedLogo?.removeEventListener("load", schedule);
       watchedLogo?.removeEventListener("error", schedule);
       animations.forEach(animation => animation.cancel());

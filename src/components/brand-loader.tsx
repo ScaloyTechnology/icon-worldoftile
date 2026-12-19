@@ -1,6 +1,7 @@
 "use client";
-import { useId, type CSSProperties } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
 import { BRAND_LOGO } from "@/lib/brand";
+import fallbackLogo from "../../public/brand/icon-logo-vertical.png";
 import styles from "./site-loader.module.css";
 
 export type LoaderPhase = "loading" | "leaving" | "hidden";
@@ -15,24 +16,41 @@ export function BrandLoader({ phase = "loading", progress = 0, label = "Loading 
   logoSrc?: string;
 }) {
   const id = useId().replace(/:/g, "");
+  const [failedArtwork, setFailedArtwork] = useState("");
+  const [loadedArtwork, setLoadedArtwork] = useState("");
   // The shared SVG trims the raster at its final ink pixel. Referencing that
   // SVG inside another filtered/masked image clips the tagline during scaling.
   // Use its unchanged, uncropped PNG here and position the artwork in the same
   // 200-unit box; the original transparent margins stay inside the source.
   const originalLogo = (logoSrc.split(/[?#]/)[0] ?? logoSrc).endsWith(BRAND_LOGO.src);
   const sourceScale = 200 / BRAND_LOGO.width;
-  const artworkImage = originalLogo ? {
+  const preferredArtwork = originalLogo ? {
     href: "/brand/icon-loader-source.png",
     x: -1001 * sourceScale,
     y: -967 * sourceScale,
     width: 4500 * sourceScale,
     height: 4500 * sourceScale,
   } : { href: logoSrc, x: 0, y: 0, width: 200, height: 205.44 };
+  const artworkImage = failedArtwork === preferredArtwork.href
+    ? { href: fallbackLogo.src, x: 0, y: 0, width: 200, height: 205.44 }
+    : preferredArtwork;
+  const artworkReady = loadedArtwork === artworkImage.href;
+
+  useEffect(() => {
+    let disposed = false;
+    const image = new window.Image();
+    image.onload = () => { if (!disposed) setLoadedArtwork(artworkImage.href); };
+    image.onerror = () => { if (!disposed) setFailedArtwork(preferredArtwork.href); };
+    image.src = artworkImage.href;
+    return () => { disposed = true; image.onload = null; image.onerror = null; };
+  }, [artworkImage.href, preferredArtwork.href]);
+
   return <>
     <div className={`site-loader-shell ${styles.loader}`} data-site-loader={trackLifecycle ? "" : undefined} data-state={phase} aria-hidden={phase === "hidden"}>
       <div className={styles.backdrop} data-loader-backdrop />
-      <div className={styles.mark} data-loader-logo role="status" aria-label={label}>
-        <svg viewBox="-8 -8 216 221.44" aria-hidden="true" focusable="false">
+      <div className={styles.mark} data-loader-logo data-artwork-ready={artworkReady} role="status" aria-label={label}>
+        {!artworkReady && <span className={styles.fallbackMark} aria-hidden="true">ICON<small>WORLD OF TILE</small></span>}
+        <svg viewBox="-8 -8 216 221.44" aria-hidden="true" focusable="false" style={{ visibility: artworkReady ? "visible" : "hidden" }}>
           <defs>
             <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" x="-8" y="-8" width="216" height="221.44" style={{ maskType: "alpha" }}>
               <image {...artworkImage} />

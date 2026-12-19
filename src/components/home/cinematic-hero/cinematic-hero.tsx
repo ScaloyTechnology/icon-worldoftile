@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SITE_LOADER_COMPLETE_EVENT } from "@/lib/animation/site-loader";
 import { CINEMATIC_SCROLL_THRESHOLD, CINEMATIC_TRANSITION_MS, HOME_CINEMATIC_EVENT, cinematicHidesHeader, type HomeCinematicPhase } from "@/lib/animation/home-cinematic";
+import fallbackPoster from "../../../../public/assets/collections/austin-silver.jpg";
 import styles from "./cinematic-hero.module.css";
 
 // Static media can load without waiting for a server route to compile.
@@ -22,6 +23,8 @@ export function CinematicHero() {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [videoSource, setVideoSource] = useState(VIDEO_URL);
+  const [posterSource, setPosterSource] = useState(POSTER_URL);
+  const [hasVideoFrame, setHasVideoFrame] = useState(false);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -29,6 +32,7 @@ export function CinematicHero() {
     if (!root || !video) return;
     let disposed = false;
     let transitionTimer = 0;
+    let loaderDeadline = 0;
     let scrollFrame = 0;
     let playRequest = 0;
     let playPending = false;
@@ -131,6 +135,7 @@ export function CinematicHero() {
       if (heldKey) entryKey = heldKey;
     };
     const loaderComplete = () => {
+      clearTimeout(loaderDeadline);
       if (phaseRef.current !== "loading") return;
       // Restored scroll positions and deep links should never pull a visitor
       // back into an intro they have already passed.
@@ -255,6 +260,7 @@ export function CinematicHero() {
       playbackBlocked = false;
       if (!inView || document.hidden) { resumeWhenVisible = true; video.pause(); return; }
       setPlaying(true);
+      setHasVideoFrame(true);
     };
     const onPause = () => { if (!disposed) setPlaying(false); };
     const onEnded = () => {
@@ -266,6 +272,9 @@ export function CinematicHero() {
       // Never seek, reload, loop, or remove the element: keep its last frame.
     };
     const onError = () => {
+      if (disposed) return;
+      setHasVideoFrame(false);
+      setPlaying(false);
       // Retry the resolver if the static file was omitted by a deployment.
       if (video.getAttribute("src") === VIDEO_URL) {
         resumeWhenVisible = !reduced.matches && !userPaused;
@@ -274,8 +283,9 @@ export function CinematicHero() {
       }
       setFailed(true);
       resumeWhenVisible = false;
+      video.pause();
       collapse();
-      if (phaseRef.current === "ready") publish("inline");
+      if (phaseRef.current === "loading" || phaseRef.current === "ready") publish("inline");
     };
     const syncPlayback = () => {
       if (document.hidden || !inView) {
@@ -336,12 +346,14 @@ export function CinematicHero() {
     video.addEventListener("loadeddata", syncPlayback);
     const loader = document.querySelector<HTMLElement>("[data-site-loader]");
     if (!loader || loader.dataset.state === "hidden") loaderComplete();
+    else loaderDeadline = window.setTimeout(loaderComplete, 6000);
     if (video.error) onError();
 
     return () => {
       disposed = true;
       playRequest++;
       clearTimeout(transitionTimer);
+      clearTimeout(loaderDeadline);
       cancelAnimationFrame(scrollFrame);
       observer?.disconnect();
       window.removeEventListener(SITE_LOADER_COMPLETE_EVENT, loaderComplete);
@@ -365,8 +377,8 @@ export function CinematicHero() {
     <h1 className={styles.visuallyHidden}>ICON — World of Tile</h1>
     <div className={styles.stage}>
       <div className={styles.media}>
-        <video ref={videoRef} className={styles.video} src={videoSource} poster={POSTER_URL} preload="auto" muted playsInline disablePictureInPicture aria-label="ICON surfaces, an architectural film" />
-        {failed && <img className={styles.errorPoster} src={POSTER_URL} alt="ICON architectural surfaces" width={1280} height={720} />}
+        <img className={styles.errorPoster} src={posterSource} onError={() => setPosterSource(fallbackPoster.src)} alt="ICON architectural surfaces" width={1280} height={720} fetchPriority="high" />
+        <video ref={videoRef} className={styles.video} style={{ opacity: hasVideoFrame && !failed ? 1 : 0 }} src={videoSource} poster={posterSource} preload="auto" muted playsInline disablePictureInPicture aria-label="ICON surfaces, an architectural film" />
         {!failed && phase !== "loading" && phase !== "completed" && <button data-film-interaction className={styles.filmInteraction} type="button" aria-label={playing ? "Pause film" : "Play film"} onClick={() => actions.current.toggle()} />}
         <button className={styles.skip} type="button" onClick={() => actions.current.continue()}>Skip film</button>
       </div>
