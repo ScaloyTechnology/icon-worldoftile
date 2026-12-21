@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { HomepageMotion } from "@/components/motion/homepage-motion";
 
-import { navigation, siteContent } from "@/content/site";
+import { navigation } from "@/content/site";
 import type { PublicContactSettings } from "@/types/contact-settings";
 
 export function SiteFooter({ settings }: Readonly<{ settings: PublicContactSettings }>) {
@@ -38,7 +38,7 @@ export function SiteFooter({ settings }: Readonly<{ settings: PublicContactSetti
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} ICON — World of Tile</span>
-        <span>{siteContent.previewNotice}</span>
+        <span><a href="https://feelmarks.com/">Developed by feelmarks</a></span>
         <a href="#top">Back to top ↑</a>
       </div>
     </HomepageMotion>

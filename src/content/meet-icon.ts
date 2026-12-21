@@ -99,7 +99,12 @@ export const meetIconContent = {
     eyebrow: "Sustainability",
     title: "Progress, with a lighter footprint.",
     items: companyProfile.sustainability,
-    media: clientAssets.outdoor,
+    media: {
+      src: "/assets/meet-icon/sustainability-poolside.jpeg",
+      alt: "Poolside terrace with pale stone paving, arched pavilion and surrounding greenery",
+      width: 1280, height: 1600, position: "50% 50%",
+      placeholderLabel: "Poolside terrace", tone: "stone",
+    },
   },
   quality: {
     eyebrow: "Quality control",
@@ -107,7 +112,12 @@ export const meetIconContent = {
     description: "Statistical and comprehensive quality-management systems follow global standards at every stage, with process-wise checkpoints combining manual and automatic control.",
     items: companyProfile.qualityControls,
     marks: companyProfile.certificationMarks,
-    media: clientAssets.star,
+    media: {
+      src: "/assets/meet-icon/quality-kitchen.jpeg",
+      alt: "Warm kitchen with brown terrazzo surfaces, timber dining furniture and soft pendant lighting",
+      width: 960, height: 659, position: "60% 50%",
+      placeholderLabel: "Terrazzo kitchen", tone: "stone",
+    },
   },
   innovation: {
     eyebrow: "Surface innovation",
@@ -116,7 +126,12 @@ export const meetIconContent = {
     marks: companyProfile.innovation.marks,
     natureTitle: companyProfile.natureInspired.title,
     natureDescription: companyProfile.natureInspired.description,
-    media: clientAssets.opal,
+    media: {
+      src: "/assets/meet-icon/innovation-backsplash.jpeg",
+      alt: "Illuminated stone backsplash above timber kitchen cabinets with plates and glassware",
+      width: 1600, height: 900, position: "60% 50%",
+      placeholderLabel: "Illuminated stone backsplash", tone: "stone",
+    },
   },
   values: {
     eyebrow: "Brand values",
