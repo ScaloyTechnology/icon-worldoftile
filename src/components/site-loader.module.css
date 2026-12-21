@@ -1,12 +1,17 @@
 .loader { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; isolation:isolate; color:var(--icon-charcoal-black,#272424); }
 .backdrop { position:absolute; inset:0; z-index:-1; background:var(--icon-ivory,#ece9e4); }
-.mark { position:relative; width:clamp(6rem,12vw,10rem); max-width:26svh; aspect-ratio:216/221.44; transform-origin:top left; }
+.mark { position:relative; width:clamp(6rem,12vw,10rem); max-width:26svh; aspect-ratio:216/221.44; transform-origin:top left; will-change:transform,opacity; backface-visibility:hidden; }
 .fallbackMark { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:2rem; font-weight:600; line-height:1.2; }
 .fallbackMark small { margin-top:.5rem; font-size:.6rem; font-weight:400; }
 /* Breathing room around the artwork keeps the tagline/filter edges intact. */
 .mark svg { display:block; width:100%; height:100%; overflow:visible; }
 .liquid { transition:transform 1600ms cubic-bezier(.4,0,.2,1); }
 .wave { animation:wave 2s linear infinite; }
+.finishedArtwork { display:none; }
+/* Move one completed logo during handoff, without also repainting a moving wave. */
+.loader[data-state=leaving] .finishedArtwork { display:block; }
+.loader[data-state=leaving] .liquid,.loader[data-state=leaving] .outline { display:none; }
+.loader[data-state=leaving] .wave { animation:none; }
 .loader[data-state=leaving] { pointer-events:none; }
 .loader[data-state=hidden] { display:none; }
 /* Missing client scripts must not leave the server-rendered overlay on screen. */

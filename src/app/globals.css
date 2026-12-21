@@ -1635,7 +1635,7 @@ body:has(.contact-page) .site-header .wordmark img { filter:invert(1); }
 .meet-quality__copy li span { color:#858e8a; font-size:.7rem; }
 .meet-quality__marks { margin-top:2.5rem; display:flex; flex-wrap:wrap; gap:.6rem; }
 .meet-quality__marks span,.meet-innovation__marks span { padding:.65rem .8rem; border:1px solid currentColor; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; }
-.meet-innovation__marks span { min-width:8.25rem; min-height:3.35rem; display:grid; place-items:center; }
+.meet-innovation__marks span { min-width:8.25rem; min-height:3.35rem; display:grid; place-items:center; border:0; }
 /* Blend the supplied artwork's white canvas into the section background. */
 .meet-innovation__marks img { display:block; width:auto; max-width:7.2rem; height:1.75rem; object-fit:contain; mix-blend-mode:multiply; }
 
@@ -1645,8 +1645,8 @@ body:has(.contact-page) .site-header .wordmark img { filter:invert(1); }
 .meet-innovation__copy>p:not(.eyebrow),.meet-nature p { color:var(--muted); }
 .meet-innovation__marks { margin-top:2.5rem; display:flex; flex-wrap:wrap; gap:.6rem; }
 .meet-innovation__media { min-height:85svh; }
-.meet-nature { grid-column:1/-1; display:grid; grid-template-columns:.5fr 1fr 1fr; gap:clamp(2rem,6vw,7rem); padding:clamp(4rem,7vw,8rem) var(--gutter); border-top:1px solid var(--line); }
-.meet-nature h3 { font-size:clamp(3rem,6vw,7rem); line-height:.9; text-transform:uppercase; }
+.meet-nature { grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:clamp(2rem,6vw,7rem); padding:clamp(4rem,7vw,8rem) var(--gutter); border-top:1px solid var(--line); }
+.meet-nature h3 { min-width:0; font-size:clamp(3rem,6vw,7rem); line-height:1.06; text-transform:uppercase; }
 .meet-nature p { align-self:end; max-width:45ch; }
 
 .meet-specifications { color:var(--arctic); background:#263238; padding:clamp(6rem,10vw,11rem) var(--gutter); }
@@ -1797,10 +1797,12 @@ body:has(.contact-page) .site-header .menu-trigger span { background:currentColo
   .meet-infrastructure__stats strong,.meet-infrastructure__stats article:nth-child(4) strong { max-width:100%; font-size:clamp(2.3rem,24cqi,4rem); line-height:.92; overflow-wrap:anywhere; }
   .meet-infrastructure__stats article:nth-child(even) { border-right:0; }
   .meet-process__head,.meet-nature,.meet-suppliers>header { grid-template-columns:1fr; }
-  .meet-process ol { grid-template-columns:1fr; border-left:1px solid var(--line); }
-  .meet-process li { min-height:5.5rem; display:grid; grid-template-columns:3rem 1fr; align-items:center; border-right:1px solid var(--line); }
+  .meet-process ol { grid-template-columns:repeat(2,minmax(0,1fr)); border-left:1px solid var(--line); }
+  .meet-process li:nth-child(n) { min-width:0; min-height:6rem; padding:.85rem; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:.6rem; border-right:1px solid var(--line); }
+  .meet-process li strong { max-width:100%; font-size:.85rem; line-height:1.45; overflow-wrap:break-word; }
   .meet-specifications__grid { grid-template-columns:1fr; }
-  .meet-specifications__grid ul { grid-template-columns:1fr; }
+  .meet-specifications__grid ul { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:.75rem; }
+  .meet-specifications__grid li { min-width:0; min-height:3.75rem; grid-template-columns:1.25rem minmax(0,1fr); gap:.35rem; padding:.65rem 0; font-size:.78rem; line-height:1.45; overflow-wrap:anywhere; }
   .meet-markets__directory { margin-inline:var(--gutter); }
   .meet-map__visual svg { width:100%; transform:none; }
   .meet-markets__directory ul { grid-template-columns:1fr 1fr; gap:.35rem 1rem; }
@@ -2463,7 +2465,7 @@ body:has(.contact-page) .site-header .menu-trigger span { background:currentColo
 
 .meet-values { color: var(--arctic); background: #172125; padding-bottom: clamp(6rem,11vw,12rem); }
 .meet-values__list { max-width: var(--max-width); margin: auto; padding: 0 var(--gutter); }
-.meet-values__list article { display: grid; grid-template-columns: minmax(0,1fr) minmax(17rem,.34fr); gap: 2rem; align-items: end; padding: clamp(2.5rem,5vw,5.5rem) 0; border-top: 1px solid #ffffff2b; overflow: hidden; }
+.meet-values__list article { display: grid; grid-template-columns: minmax(0,1fr) minmax(17rem,.34fr); gap: 2rem; align-items: end; padding: clamp(2.5rem,5vw,5.5rem) 0; border-top: 1px solid #ffffff2b; overflow: visible; }
 .meet-values__list article:last-child { border-bottom: 1px solid #ffffff2b; }
 .meet-values__word { font-size: clamp(4rem,10.5vw,12rem); line-height: .78; white-space: nowrap; }
 .meet-values__list article>p { color: #b9c0c0; padding-bottom: .4rem; }
@@ -2489,7 +2491,6 @@ body:has(.contact-page) .site-header .menu-trigger span { background:currentColo
 
 .meet-research { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr); min-height: 100svh; color: var(--arctic); background: #121514; }
 .meet-research__media { min-height: 42rem; overflow: hidden; }
-.meet-research__media .meet-media::after { content: "CLIENT MATERIAL STUDY"; position: absolute; left: 1rem; bottom: 1rem; padding: .35rem .55rem; color: white; background: #171917b8; font-size: .62rem; letter-spacing: .12em; }
 .meet-research__copy { align-self: center; padding: clamp(4rem,7vw,8rem) var(--gutter); }
 .meet-research__copy h2 { font-size: clamp(3.5rem,7vw,8rem); line-height: .9; margin: 2rem 0 3rem; }
 .meet-research__copy>p { color: #b9bbb6; }
@@ -3019,7 +3020,7 @@ body:has(.contact-page) .public-site .site-header[data-scrolled="true"] {
 .public-site .meet-sustainability,
 .public-site .meet-values,
 .public-site .contact-units { background:var(--icon-charcoal-black); }
-.public-site .meet-values__word { font-size:clamp(3rem,7.4vw,8.5rem); line-height:.9; white-space:normal; }
+.public-site .meet-values__word { min-width:0; font-size:clamp(3rem,7.4vw,8.5rem); line-height:1.1; white-space:normal; overflow-wrap:break-word; }
 .public-site .footer-main nav a:is(:hover,:focus-visible),
 .public-site .footer-contacts a:is(:hover,:focus-visible),
 .public-site .footer-bottom a:is(:hover,:focus-visible) { color:var(--icon-arctic-white); }

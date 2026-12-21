@@ -84,6 +84,19 @@
   .public-site .contact-units article { min-width:0; }
   .public-site .contact-units :is(a,address) { overflow-wrap:anywhere; }
 }
+/* Compact mobile certification marks, with every logo visible together. */
+@media(max-width:760px) {
+  .public-site .meet-certifications { padding-bottom:3rem; }
+  .public-site .meet-certifications__rail { grid-auto-flow:row; grid-auto-columns:auto; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.5rem 1rem; padding:0 var(--gutter); overflow:visible; scroll-snap-type:none; }
+  .public-site .meet-certifications__rail li { position:relative; min-width:0; padding:.5rem 0; border:0; gap:.5rem; align-content:center; justify-items:center; scroll-snap-align:none; }
+  .public-site .meet-certifications__mark { width:100%; height:3.5rem; place-items:center; }
+  .public-site .meet-certifications__mark img { max-width:min(100%,8rem); max-height:3.5rem; object-position:center; }
+  .public-site .meet-certifications__rail h3 { font-size:1rem; line-height:1.4; text-align:center; }
+  /* Keep the certification name accessible without duplicating its logo text. */
+  .public-site .meet-certifications__rail [data-has-logo=true] h3 { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .public-site .meet-certifications__rail [data-has-logo=false] .meet-certifications__mark { display:none; }
+  .public-site .meet-certifications__rail .text-link { min-height:44px; max-width:100%; font-size:.65rem; }
+}
 @media(prefers-reduced-motion:reduce) {
   .public-site .has-product-card-motion .product-card { opacity:1; clip-path:none; transform:none; transition:none; }
   .public-site .product-image img { transition:none; }

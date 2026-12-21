@@ -51,7 +51,6 @@ export function CinematicHero() {
     let lastScrollY = window.scrollY;
     let scrollDirection = 0;
     let returnArmed = false;
-    let returning = false;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const publish = (next: HomeCinematicPhase) => {
@@ -72,15 +71,15 @@ export function CinematicHero() {
         if (scrollDirection < 0) enterOnReturn();
       }, CINEMATIC_TRANSITION_MS);
     };
-    // Intentional scrolling and first-pass natural completion share this exit.
+    // Scroll gestures control layout; looping playback never collapses the hero.
     const collapse = () => {
       if (!cinematicHidesHeader(phaseRef.current)) return;
       clearTimeout(transitionTimer);
       publish("collapsing");
-      settle(() => video.ended ? "completed" : "inline");
+      settle(() => "inline");
     };
     const playFilm = () => {
-      if (video.error || video.ended || disposed || playPending || phaseRef.current === "loading") return;
+      if (video.error || disposed || playPending || phaseRef.current === "loading") return;
       if (!inView || document.hidden) { resumeWhenVisible = true; return; }
       const request = ++playRequest;
       video.muted = true;
@@ -105,7 +104,6 @@ export function CinematicHero() {
     const canReturn = () => returnArmed && (phaseRef.current === "inline" || phaseRef.current === "completed");
     const enter = (fromReturn = false) => {
       if ((fromReturn ? !canReturn() || reduced.matches : phaseRef.current !== "ready") || !eligible() || video.error) return false;
-      returning = fromReturn;
       returnArmed = false;
       if (!fromReturn) userPaused = false;
       if (reduced.matches) {
@@ -263,14 +261,6 @@ export function CinematicHero() {
       setHasVideoFrame(true);
     };
     const onPause = () => { if (!disposed) setPlaying(false); };
-    const onEnded = () => {
-      resumeWhenVisible = false;
-      setPlaying(false);
-      if (returning && cinematicHidesHeader(phaseRef.current)) return;
-      if (cinematicHidesHeader(phaseRef.current)) collapse();
-      else if (phaseRef.current !== "collapsing") publish("completed");
-      // Never seek, reload, loop, or remove the element: keep its last frame.
-    };
     const onError = () => {
       if (disposed) return;
       setHasVideoFrame(false);
@@ -290,7 +280,7 @@ export function CinematicHero() {
     const syncPlayback = () => {
       if (document.hidden || !inView) {
         if (!video.paused && !video.ended) { resumeWhenVisible = !userPaused; playRequest++; video.pause(); }
-      } else if ((resumeWhenVisible || !reduced.matches) && !userPaused && !playbackBlocked && !video.ended && !video.error && video.paused) {
+      } else if ((resumeWhenVisible || !reduced.matches) && !userPaused && !playbackBlocked && !video.error && video.paused) {
         playFilm();
       }
     };
@@ -341,7 +331,6 @@ export function CinematicHero() {
     reduced.addEventListener("change", onMotion);
     video.addEventListener("playing", onPlaying);
     video.addEventListener("pause", onPause);
-    video.addEventListener("ended", onEnded);
     video.addEventListener("error", onError);
     video.addEventListener("loadeddata", syncPlayback);
     const loader = document.querySelector<HTMLElement>("[data-site-loader]");
@@ -364,7 +353,6 @@ export function CinematicHero() {
       reduced.removeEventListener("change", onMotion);
       video.removeEventListener("playing", onPlaying);
       video.removeEventListener("pause", onPause);
-      video.removeEventListener("ended", onEnded);
       video.removeEventListener("error", onError);
       video.removeEventListener("loadeddata", syncPlayback);
       video.pause();
@@ -378,7 +366,7 @@ export function CinematicHero() {
     <div className={styles.stage}>
       <div className={styles.media}>
         <img className={styles.errorPoster} src={posterSource} onError={() => setPosterSource(fallbackPoster.src)} alt="ICON architectural surfaces" width={1280} height={720} fetchPriority="high" />
-        <video ref={videoRef} className={styles.video} style={{ opacity: hasVideoFrame && !failed ? 1 : 0 }} src={videoSource} poster={posterSource} preload="auto" muted playsInline disablePictureInPicture aria-label="ICON surfaces, an architectural film" />
+        <video ref={videoRef} className={styles.video} style={{ opacity: hasVideoFrame && !failed ? 1 : 0 }} src={videoSource} poster={posterSource} preload="auto" loop muted playsInline disablePictureInPicture aria-label="ICON surfaces, an architectural film" />
         {!failed && phase !== "loading" && phase !== "completed" && <button data-film-interaction className={styles.filmInteraction} type="button" aria-label={playing ? "Pause film" : "Play film"} onClick={() => actions.current.toggle()} />}
         <button className={styles.skip} type="button" onClick={() => actions.current.continue()}>Skip film</button>
       </div>

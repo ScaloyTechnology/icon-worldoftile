@@ -153,8 +153,14 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
             });
           });
 
-          gsap.utils.toArray<HTMLElement>(".meet-values__word", root).forEach((word, index) => {
-            gsap.fromTo(word, { xPercent: index % 2 ? 5 : -5 }, { xPercent: index % 2 ? -2 : 2, ease: "none", scrollTrigger: { trigger: word, start: "top 92%", end: "bottom 28%", scrub: 0.65 } });
+          gsap.utils.toArray<HTMLElement>(".meet-values__word", root).forEach((word) => {
+            // Keep headings inside their columns; sideways motion clipped the
+            // first letters of values such as Sincerity against the row edge.
+            gsap.from(word, {
+              y: 18, opacity: 0, duration: .7, ease: "power2.out",
+              clearProps: "transform,opacity",
+              scrollTrigger: { trigger: word, start: "top 92%", once: true },
+            });
           });
 
           gsap.utils.toArray<HTMLElement>(".meet-sustainability article, .meet-infrastructure__stats article, .meet-quality__copy li, .meet-suppliers li", root).forEach((item) => {
@@ -244,7 +250,6 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
           <p className="eyebrow">{content.manufacturing.eyebrow}</p>
           <h2 id="meet-manufacturing-title">{content.manufacturing.title}</h2>
           <p>{content.manufacturing.description}</p>
-          <span className="meet-status">{content.manufacturing.statusLabel}</span>
         </header>
         <div className="meet-infrastructure__stats">
           {content.manufacturing.infrastructure.stats.map((stat) => <article key={stat.label}><strong>{stat.value}</strong><span>{stat.label}</span></article>)}
@@ -318,7 +323,7 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
         </header>
         <ol className="meet-certifications__rail">
           {content.certifications.items.map((item, index) => (
-            <li key={item.id}>
+            <li key={item.id} data-has-logo={Boolean(item.logoSrc)}>
               <div className="meet-certifications__mark" aria-hidden="true">{item.logoSrc ? <Image alt="" height={104} src={item.logoSrc} width={180} /> : String(index + 1).padStart(2, "0")}</div>
               <h3>{item.label}</h3>
               {item.documentHref ? <Link className="text-link" href={item.documentHref}>View document <Arrow /></Link> : null}
@@ -348,7 +353,7 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
             return <span key={mark}>{logo ? <Image alt={mark} height={logo.height} src={logo.src} width={logo.width} /> : mark}</span>;
           })}</div></div>
           <div className="meet-innovation__media"><StoryMedia media={content.innovation.media} sizes="(max-width: 1023px) 100vw, 45vw" /></div>
-          <div className="meet-nature"><p className="eyebrow">Nature / Material</p><h3>{content.innovation.natureTitle}</h3><p>{content.innovation.natureDescription}</p></div>
+          <div className="meet-nature"><h3>{content.innovation.natureTitle}</h3><p>{content.innovation.natureDescription}</p></div>
         </section>
 
         <section id="surface-vocabulary" className="meet-specifications" aria-labelledby="meet-specifications-title">
