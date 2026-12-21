@@ -16,3 +16,11 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="648" height="664" vi
   <image href="data:image/png;base64,${source.toString("base64")}" x="${-1001 * scale}" y="${-967 * scale}" width="${4500 * scale}" height="${4500 * scale}" filter="url(#outline)"/>
 </svg>`;
 await sharp(Buffer.from(svg)).png().toFile(fileURLToPath(new URL("icon-loader-outline.png", brand)));
+
+// Flatten the ink into a padded, display-sized image. The browser can move this
+// completed logo without scaling a live SVG mask or its oversized wave path.
+const filled = svg.replace(
+  /<feMorphology[\s\S]*?<feFlood/,
+  "<feFlood",
+).replace('in2="edge"', 'in2="SourceAlpha"');
+await sharp(Buffer.from(filled)).png().toFile(fileURLToPath(new URL("icon-loader-fill.png", brand)));

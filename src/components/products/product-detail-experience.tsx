@@ -2,7 +2,7 @@
 
 import Image from "@/components/reliable-image";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Arrow } from "@/components/arrow";
 import type { ProductDetailData } from "@/types/product-detail";
 import styles from "./product-detail.module.css";
@@ -20,7 +20,13 @@ export function ProductDetailExperience({ data }: Readonly<{ data: ProductDetail
   const [activeFinish, setActiveFinish] = useState(data.product.finishes[0] ?? null);
   const [imageZoom, setImageZoom] = useState(1);
   const [viewerOpen, setViewerOpen] = useState(false);
-  const [openPanel, setOpenPanel] = useState<"details" | "enquire" | null>("details");
+  const [openPanel, setOpenPanel] = useState<"details" | "enquire" | null>(null);
+
+  useLayoutEffect(() => {
+    // Match the mobile layout breakpoint. Starting closed also prevents a flash
+    // of expanded details on mobile before hydration; desktop opens on arrival.
+    if (!window.matchMedia("(max-width: 819px)").matches) setOpenPanel("details");
+  }, []);
   const heroImages = useMemo(() => {
     const images = [data.product.primaryMedia, ...data.product.gallery];
     const availableImages = images.filter(

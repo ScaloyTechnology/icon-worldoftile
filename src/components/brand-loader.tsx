@@ -18,18 +18,15 @@ export function BrandLoader({ phase = "loading", progress = 0, label = "Loading 
   const id = useId().replace(/:/g, "");
   const [failedArtwork, setFailedArtwork] = useState("");
   const [loadedArtwork, setLoadedArtwork] = useState("");
-  // The shared SVG trims the raster at its final ink pixel. Referencing that
-  // SVG inside another filtered/masked image clips the tagline during scaling.
-  // Use a smaller uncropped PNG here and position the artwork in the same
-  // 200-unit box; the original transparent margins stay inside the source.
+  // The prepared image includes transparent padding around every edge of the
+  // logo, including the tagline. Never expose the oversized source canvas.
   const originalLogo = (logoSrc.split(/[?#]/)[0] ?? logoSrc).endsWith(BRAND_LOGO.src);
-  const sourceScale = 200 / BRAND_LOGO.width;
   const preferredArtwork = originalLogo ? {
-    href: "/brand/icon-loader-optimized.png",
-    x: -1001 * sourceScale,
-    y: -967 * sourceScale,
-    width: 4500 * sourceScale,
-    height: 4500 * sourceScale,
+    href: "/brand/icon-loader-fill.png",
+    x: -8,
+    y: -8,
+    width: 216,
+    height: 221.44,
   } : { href: logoSrc, x: 0, y: 0, width: 200, height: 205.44 };
   const artworkImage = failedArtwork === preferredArtwork.href
     ? { href: fallbackLogo.src, x: 0, y: 0, width: 200, height: 205.44 }
@@ -56,18 +53,23 @@ export function BrandLoader({ phase = "loading", progress = 0, label = "Loading 
         {!artworkReady && <span className={styles.fallbackMark} aria-hidden="true">ICON<small>WORLD OF TILE</small></span>}
         <svg viewBox="-8 -8 216 221.44" aria-hidden="true" focusable="false" style={{ visibility: artworkReady ? "visible" : "hidden" }}>
           <defs>
-            <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" x="-8" y="-8" width="216" height="221.44" style={{ maskType: "alpha" }}>
+            <clipPath id={`${id}-bounds`} clipPathUnits="userSpaceOnUse">
+              <rect x="-8" y="-8" width="216" height="221.44" />
+            </clipPath>
+            <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="-8" y="-8" width="216" height="221.44" style={{ maskType: "alpha" }}>
               <image {...artworkImage} />
             </mask>
           </defs>
           {originalLogo && failedArtwork !== preferredArtwork.href && <image className={styles.outline} href="/brand/icon-loader-outline.png" x="-8" y="-8" width="216" height="221.44" />}
-          {/* Measure the visible logo, excluding the uncropped source margins. */}
+          {/* Measure the visible logo, excluding its protective padding. */}
           <rect data-loader-artwork x="0" y="0" width="200" height="205.44" fill="none" />
-          <g mask={`url(#${id}-mask)`}>
-            {(!originalLogo || failedArtwork === preferredArtwork.href) && <rect x="-8" y="-8" width="216" height="221.44" fill="currentColor" opacity=".15" />}
-            <rect className={styles.finishedArtwork} x="-8" y="-8" width="216" height="221.44" fill="currentColor" />
-            <g className={styles.liquid} style={{ transform: `translateY(${(1 - progress) * 235 - 25}px)` } as CSSProperties}>
-              <path className={styles.wave} d="M-200 6 Q-175 0 -150 6 T-100 6 T-50 6 T0 6 T50 6 T100 6 T150 6 T200 6 T250 6 T300 6 T350 6 T400 6 V430 H-200Z" fill="currentColor" />
+          <image className={styles.finishedArtwork} {...artworkImage} />
+          <g className={styles.fillAnimation} clipPath={`url(#${id}-bounds)`}>
+            <g mask={`url(#${id}-mask)`}>
+              {(!originalLogo || failedArtwork === preferredArtwork.href) && <rect x="-8" y="-8" width="216" height="221.44" fill="currentColor" opacity=".15" />}
+              <g className={styles.liquid} style={{ transform: `translateY(${(1 - progress) * 235 - 25}px)` } as CSSProperties}>
+                <path className={styles.wave} d="M-200 6 Q-175 0 -150 6 T-100 6 T-50 6 T0 6 T50 6 T100 6 T150 6 T200 6 T250 6 T300 6 T350 6 T400 6 V430 H-200Z" fill="currentColor" />
+              </g>
             </g>
           </g>
         </svg>
