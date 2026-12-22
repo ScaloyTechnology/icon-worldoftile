@@ -31,7 +31,7 @@ function productListUrl(form: FormData, updates: Record<string, string>) {
   // Keep only list parameters; never redirect to a submitted external URL.
   const requested = new URLSearchParams(value(form, "returnHref").split("?")[1] ?? "");
   const query = new URLSearchParams();
-  for (const key of ["q", "status", "collection", "featured"]) {
+  for (const key of ["q", "status", "collection", "surface", "featured"]) {
     const entry = requested.get(key);
     if (entry) query.set(key, entry.slice(0, 100));
   }

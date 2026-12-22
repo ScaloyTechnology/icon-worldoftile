@@ -19,6 +19,6 @@ export default async function AdminMeetIconPage({ searchParams }: Readonly<{ sea
     {query.error ? <p className={listStyles.notice} role="alert">{query.error.slice(0, 240)}</p> : null}
     {query.saved === "1" ? <p className={`${listStyles.notice} ${listStyles.success}`} role="status">Meet ICON images saved and published successfully.</p> : null}
     {unavailable ? <p className={listStyles.notice} role="alert">Meet ICON media is temporarily unavailable. The public page was not changed.</p> : null}
-    {data ? <MeetIconMediaEditor data={data} /> : null}
+    {data ? <MeetIconMediaEditor key={JSON.stringify(data.groups.map(group => group.slots.map(slot => slot.mediaId)))} data={data} /> : null}
   </main>;
 }

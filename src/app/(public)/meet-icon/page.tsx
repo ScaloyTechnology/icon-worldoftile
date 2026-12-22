@@ -10,7 +10,7 @@ export const metadata = pageMetadata(
   true,
 );
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function MeetIconPage() {
   const [{ content }, contactSettings] = await Promise.all([getMeetIconPageData(), getContactSettings()]);

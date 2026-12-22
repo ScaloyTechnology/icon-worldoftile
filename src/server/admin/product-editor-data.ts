@@ -53,7 +53,9 @@ async function ensureManagedProductFilters() {
       update: { label, sortOrder },
     })));
     const values = await db.attributeValue.findMany({
-      where: { definitionId: definition.id },
+      // Include legacy definitions of the same kind so their selections stay
+      // visible and editable instead of being silently dropped on save.
+      where: { definition: { kind: filter.kind as AttributeKind } },
       orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
       select: { id: true, label: true },
     });

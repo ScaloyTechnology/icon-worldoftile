@@ -19,10 +19,11 @@ function ToggleButton({ checked, disabled, label }: Readonly<{ checked: boolean;
   ><span /></button>;
 }
 
-export function AdminToggleForm({ action, checked, disabled, id, label }: Readonly<{ action: ServerAction; checked: boolean; disabled?: boolean; id: string; label: string }>) {
+export function AdminToggleForm({ action, checked, disabled, id, label, returnHref }: Readonly<{ action: ServerAction; checked: boolean; disabled?: boolean; id: string; label: string; returnHref?: string }>) {
   return <form action={action} className={styles.toggleForm}>
     <input name="id" type="hidden" value={id} />
     <input name="target" type="hidden" value={checked ? "off" : "on"} />
+    {returnHref && <input name="returnHref" type="hidden" value={returnHref} />}
     <ToggleButton checked={checked} disabled={disabled} label={label} />
   </form>;
 }

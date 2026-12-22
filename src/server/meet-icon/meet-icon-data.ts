@@ -19,9 +19,13 @@ const mediaId = z.string().trim().max(64);
 
 export const meetIconMediaPayloadSchema = z.object({
   heroMediaId: mediaId,
-  journeyMediaIds: z.array(mediaId).length(11),
-  manufacturingMediaIds: z.array(mediaId).length(3),
-  technologyMediaIds: z.array(mediaId).length(6),
+  journeyMediaIds: z.array(mediaId).length(meetIconContent.journey.items.length),
+  manufacturingMediaIds: z.array(mediaId).length(meetIconContent.manufacturing.frames.length),
+  technologyMediaIds: z.array(mediaId).length(meetIconContent.technology.steps.length),
+  sustainabilityMediaId: mediaId.default(""),
+  qualityMediaId: mediaId.default(""),
+  researchMediaId: mediaId.default(""),
+  innovationMediaId: mediaId.default(""),
   finalCtaMediaId: mediaId,
 });
 
@@ -30,9 +34,13 @@ export type MeetIconMediaPayload = z.infer<typeof meetIconMediaPayloadSchema>;
 export function defaultMeetIconMediaPayload(): MeetIconMediaPayload {
   return {
     heroMediaId: "",
-    journeyMediaIds: Array.from({ length: 11 }, () => ""),
-    manufacturingMediaIds: Array.from({ length: 3 }, () => ""),
-    technologyMediaIds: Array.from({ length: 6 }, () => ""),
+    journeyMediaIds: meetIconContent.journey.items.map(() => ""),
+    manufacturingMediaIds: meetIconContent.manufacturing.frames.map(() => ""),
+    technologyMediaIds: meetIconContent.technology.steps.map(() => ""),
+    sustainabilityMediaId: "",
+    qualityMediaId: "",
+    researchMediaId: "",
+    innovationMediaId: "",
     finalCtaMediaId: "",
   };
 }
@@ -44,17 +52,16 @@ async function readPayload(requirePublished: boolean) {
   });
   if (!section || (requirePublished && section.state !== "PUBLISHED")) return null;
   const parsed = meetIconMediaPayloadSchema.safeParse(section.content[0]?.payload);
-  return parsed.success ? parsed.data : null;
+  if (!parsed.success) throw new Error("The saved Meet ICON media configuration is invalid.");
+  return parsed.data;
+}
+
+export function selectedMeetIconMediaIds(payload: MeetIconMediaPayload) {
+  return [...new Set(Object.values(payload).flat().filter(Boolean))];
 }
 
 async function mediaLookup(payload: MeetIconMediaPayload) {
-  const ids = [...new Set([
-    payload.heroMediaId,
-    ...payload.journeyMediaIds,
-    ...payload.manufacturingMediaIds,
-    ...payload.technologyMediaIds,
-    payload.finalCtaMediaId,
-  ].filter(Boolean))];
+  const ids = selectedMeetIconMediaIds(payload);
   if (!ids.length) return new Map<string, { id: string; storageKey: string; alt: string; width: number | null; height: number | null }>();
   const assets = await getDb().mediaAsset.findMany({
     where: { id: { in: ids }, approved: true, mimeType: { startsWith: "image/" } },
@@ -95,6 +102,7 @@ function contentWithMedia(payload: MeetIconMediaPayload, assets: Awaited<ReturnT
       items: meetIconContent.journey.items.map((item, index) => ({
         ...item,
         media: resolvedMedia(item.media, payload.journeyMediaIds[index] ?? "", assets).media,
+        showMedia: Boolean(assets.get(payload.journeyMediaIds[index] ?? "")),
       })),
     },
     manufacturing: {
@@ -111,6 +119,10 @@ function contentWithMedia(payload: MeetIconMediaPayload, assets: Awaited<ReturnT
         media: resolvedMedia(step.media, payload.technologyMediaIds[index] ?? "", assets).media,
       })),
     },
+    sustainability: { ...meetIconContent.sustainability, media: resolvedMedia(meetIconContent.sustainability.media, payload.sustainabilityMediaId, assets).media },
+    quality: { ...meetIconContent.quality, media: resolvedMedia(meetIconContent.quality.media, payload.qualityMediaId, assets).media },
+    research: { ...meetIconContent.research, media: resolvedMedia(meetIconContent.research.media, payload.researchMediaId, assets).media },
+    innovation: { ...meetIconContent.innovation, media: resolvedMedia(meetIconContent.innovation.media, payload.innovationMediaId, assets).media },
     finalCta: { ...meetIconContent.finalCta, media: resolvedMedia(meetIconContent.finalCta.media, payload.finalCtaMediaId, assets).media },
   };
 }
@@ -130,7 +142,7 @@ function editorGroups(payload: MeetIconMediaPayload, assets: Awaited<ReturnType<
       slots: [slot({ key: "hero", fieldName: "heroMediaId", label: "Hero background", title: "Meet ICON opening image", description: "Displayed full-screen with the existing dark overlay, title and scroll animation.", recommendation: "Landscape image · recommended 1920 × 1200 px or larger", fallback: meetIconContent.hero.media, selectedId: payload.heroMediaId }, assets)],
     },
     {
-      id: "journey", number: "02", title: "History / Iconic journey", description: "Eleven images, locked to the chronological milestone order shown on the public page.",
+      id: "journey", number: "02", title: "History / Iconic journey", description: "Uploaded images appear inside each milestone's detail card. Hover over or tap a year to open its card.",
       slots: meetIconContent.journey.items.map((item, index) => slot({ key: item.id, fieldName: "journeyMediaId", label: `${String(index + 1).padStart(2, "0")} / ${item.year ?? "Milestone"}`, title: item.title, description: `Journey milestone ${String(index + 1).padStart(2, "0")}. Replacing this image does not change its year, copy or animation.`, recommendation: "Portrait or editorial image · recommended 1400 × 1700 px or larger", fallback: item.media, selectedId: payload.journeyMediaIds[index] ?? "" }, assets)),
     },
     {
@@ -141,8 +153,18 @@ function editorGroups(payload: MeetIconMediaPayload, assets: Awaited<ReturnType<
       id: "technology", number: "04", title: "Technology", description: "Six images matched one-to-one with the existing technology steps.",
       slots: meetIconContent.technology.steps.map((step, index) => slot({ key: step.id, fieldName: "technologyMediaId", label: `${String(index + 1).padStart(2, "0")} / ${step.label}`, title: step.title, description: "Shown in the sticky technology viewer when this step becomes active.", recommendation: "Landscape image · recommended 1600 × 1200 px or larger", fallback: step.media, selectedId: payload.technologyMediaIds[index] ?? "" }, assets)),
     },
+    ...(["sustainability", "quality", "research", "innovation"] as const).map((section, index): MeetIconMediaGroup => ({
+      id: section, number: String(index + 5).padStart(2, "0"), title: meetIconContent[section].eyebrow,
+      description: `The image beside “${meetIconContent[section].title}”.`,
+      slots: [slot({
+        key: section, fieldName: `${section}MediaId`, label: "Section image", title: meetIconContent[section].title,
+        description: "Replaces the image in this section on desktop and mobile.",
+        recommendation: "Recommended 1600 px or larger. Keep the main subject near the centre.",
+        fallback: meetIconContent[section].media, selectedId: payload[`${section}MediaId`],
+      }, assets)],
+    })),
     {
-      id: "final-cta", number: "05", title: "Final image above footer", description: "The full-width background behind the Explore ICON surfaces call to action.",
+      id: "final-cta", number: "09", title: "Final image above footer", description: "The full-width background behind the Explore ICON surfaces call to action.",
       slots: [slot({ key: "final-cta", fieldName: "finalCtaMediaId", label: "Closing background", title: "Explore ICON surfaces", description: "Only the background changes; the current text, overlay and animation remain untouched.", recommendation: "Landscape image · recommended 1920 × 1200 px or larger", fallback: meetIconContent.finalCta.media, selectedId: payload.finalCtaMediaId }, assets)],
     },
   ];
@@ -161,7 +183,7 @@ export async function getMeetIconPageData(): Promise<MeetIconPageData> {
 }
 
 export async function getMeetIconMediaEditorData(): Promise<MeetIconMediaEditorData> {
-  const payload = process.env.DATABASE_URL ? await readPayload(false).catch(() => null) ?? defaultMeetIconMediaPayload() : defaultMeetIconMediaPayload();
+  const payload = process.env.DATABASE_URL ? await readPayload(false) ?? defaultMeetIconMediaPayload() : defaultMeetIconMediaPayload();
   const assets = process.env.DATABASE_URL ? await mediaLookup(payload) : await mediaLookup(defaultMeetIconMediaPayload());
   return {
     groups: editorGroups(payload, assets),

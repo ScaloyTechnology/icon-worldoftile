@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { loadGsap } from "@/animations/load-gsap";
+import Image from "@/components/reliable-image";
 import type { MeetIconContent } from "@/types/meet-icon";
 import styles from "./compact-journey.module.css";
 
@@ -410,6 +411,7 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
                   <p className={styles.cardName}>{item.name}</p>
                   {item.location && <p className={styles.cardLocation}>{item.location}</p>}
                   {item.detail && <p className={styles.message}>{item.detail}</p>}
+                  {item.showMedia && item.media.src ? <div className={styles.cardImage}><Image src={item.media.src} alt={item.media.alt} fill sizes="(max-width: 767px) 90vw, 480px" style={{ objectFit: "cover", objectPosition: item.media.position ?? "50% 50%" }} /></div> : null}
                 </div>
               </div>
             </li>)}
@@ -429,6 +431,7 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
               <p className={styles.cardName}>{item.name}</p>
               {item.location && <p className={styles.cardLocation}>{item.location}</p>}
               {item.detail && <p className={styles.message}>{item.detail}</p>}
+              {item.showMedia && item.media.src ? <div className={styles.cardImage}><Image src={item.media.src} alt={item.media.alt} fill sizes="90vw" style={{ objectFit: "cover", objectPosition: item.media.position ?? "50% 50%" }} /></div> : null}
             </div>)}
         </div>
       </div>

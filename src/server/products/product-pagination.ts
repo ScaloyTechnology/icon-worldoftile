@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/server/db";
 import { getPublicCollections } from "@/server/collections/public-collections";
 import { managedProductFilterTaxonomy } from "@/lib/products/product-filter-taxonomy";
+import { surfaceKey, surfaceLabel } from "@/lib/products/surfaces";
 import { filterProducts, parseProductDiscoveryState, sortProducts } from "@/lib/products/filter-products";
 import { PRODUCT_PAGE_SIZE, productPageNumber, productSearchParams, type PaginatedProducts, type ProductSearchParams } from "@/lib/products/pagination";
 import type { ProductCollection, ProductDiscoveryData, ProductFilterGroup, ProductMarket } from "@/types/products";
@@ -52,7 +53,12 @@ const readCatalogue = cache(async (market?: ProductMarket) => {
     const defaults = managedProductFilterTaxonomy.find(group => group.key === key)?.options ?? [];
     const discovered = key === "sizes" ? sizes.map(item => item.label) : key === "thicknesses"
       ? thicknesses.map(item => `${Number(item.thicknessMm)} mm`) : attributes.filter(item => item.definition.kind === kind).map(item => item.label);
-    const options = [...new Map([...defaults, ...discovered].map(value => [value.toLowerCase(), value])).values()];
+    const labels = new Map<string, string>();
+    for (const value of [...defaults, ...discovered]) {
+      const normalized = key === "surfaces" ? surfaceKey(value) : value.toLowerCase();
+      if (!labels.has(normalized)) labels.set(normalized, key === "surfaces" ? surfaceLabel(value) : value);
+    }
+    const options = [...labels.values()];
     return { key, label, param, description: `Available ${label.toLowerCase()}.`, options: options.map(value => ({ value, label: value })) };
   });
   return { products: [], collections, filterGroups, source: "database" as const };
@@ -83,7 +89,19 @@ export async function getPaginatedProducts(market: ProductMarket, search: Produc
     const and: Prisma.ProductWhereInput[] = [publicProductWhere, await productMarketWhere(market)];
     if (state.collectionId) and.push({ collections: { some: { collectionId: state.collectionId, collection: { state: "PUBLISHED" } } } });
     for (const [key, , , kind] of definitions) {
-      if (kind && state.filters[key].length) and.push({ attributes: { some: { value: { definition: { kind, filterable: true }, label: { in: state.filters[key], mode: "insensitive" } } } } });
+      if (!kind || !state.filters[key].length) continue;
+      if (key === "surfaces") {
+        // Resolve the small vocabulary, then filter products in SQL by IDs.
+        // FullBody, fullbody and Full body remain editable under their original labels.
+        const selected = new Set(state.filters.surfaces.map(surfaceKey));
+        const values = await getDb().attributeValue.findMany({
+          where: { definition: { kind: "SURFACE", filterable: true } }, select: { id: true, label: true },
+        });
+        const ids = values.filter(value => selected.has(surfaceKey(value.label))).map(value => value.id);
+        and.push({ attributes: { some: { valueId: { in: ids } } } });
+      } else {
+        and.push({ attributes: { some: { value: { definition: { kind, filterable: true }, label: { in: state.filters[key], mode: "insensitive" } } } } });
+      }
     }
     if (state.filters.sizes.length || state.filters.thicknesses.length) and.push({ variants: { some: {
       ...(state.filters.sizes.length ? { size: { label: { in: state.filters.sizes, mode: "insensitive" as const } } } : {}),

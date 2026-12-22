@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireAdmin } from "@/server/auth/session";
 import { getDb } from "@/server/db";
-import { meetIconMediaPayloadSchema } from "@/server/meet-icon/meet-icon-data";
+import { meetIconMediaPayloadSchema, selectedMeetIconMediaIds } from "@/server/meet-icon/meet-icon-data";
 
 function value(formData: FormData, name: string) {
   const entry = formData.get(name);
@@ -28,6 +28,10 @@ export async function saveMeetIconMedia(formData: FormData): Promise<void> {
     journeyMediaIds: values(formData, "journeyMediaId"),
     manufacturingMediaIds: values(formData, "manufacturingMediaId"),
     technologyMediaIds: values(formData, "technologyMediaId"),
+    sustainabilityMediaId: value(formData, "sustainabilityMediaId"),
+    qualityMediaId: value(formData, "qualityMediaId"),
+    researchMediaId: value(formData, "researchMediaId"),
+    innovationMediaId: value(formData, "innovationMediaId"),
     finalCtaMediaId: value(formData, "finalCtaMediaId"),
   });
 
@@ -35,13 +39,7 @@ export async function saveMeetIconMedia(formData: FormData): Promise<void> {
 
   try {
     const db = getDb();
-    const selectedIds = [...new Set([
-      parsed.data.heroMediaId,
-      ...parsed.data.journeyMediaIds,
-      ...parsed.data.manufacturingMediaIds,
-      ...parsed.data.technologyMediaIds,
-      parsed.data.finalCtaMediaId,
-    ].filter(Boolean))];
+    const selectedIds = selectedMeetIconMediaIds(parsed.data);
     if (selectedIds.length) {
       const approvedCount = await db.mediaAsset.count({ where: { id: { in: selectedIds }, approved: true, mimeType: { startsWith: "image/" } } });
       if (approvedCount !== selectedIds.length) throw new Error("MEDIA");

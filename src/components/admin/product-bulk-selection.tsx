@@ -25,7 +25,7 @@ export function ProductBulkSelection({ ids, returnHref, children }: Readonly<{ i
       <span aria-live="polite">{selected.size} selected</span>
       <button disabled={pending || !selected.size} onClick={() => setSelected(new Set())} type="button">Clear selection</button>
       <button className={styles.delete} disabled={pending || !selected.size || selected.size > 1000} type="submit">{pending ? "Deleting…" : "Delete selected"}</button>
-      <small>{selected.size > 1000 ? "Select up to 1000 products per batch." : "Select all applies to the products in this filtered list."}</small>
+      <small>{selected.size > 1000 ? "Select up to 1000 products per batch." : "Select all applies only to the products on this page."}</small>
       {state.error ? <p role="alert">{state.error}</p> : null}
     </form>
     {children}
@@ -40,7 +40,7 @@ export function ProductSelectionCheckbox({ id, name }: Readonly<{ id?: string; n
   useEffect(() => { if (ref.current) ref.current.indeterminate = !id && count > 0 && count < total; }, [id, count, total]);
   if (!selection) return null;
   return <input ref={ref} className={styles.checkbox} type="checkbox"
-    aria-label={id ? `Select ${name ?? "product"}` : "Select all products in this filtered list"}
+    aria-label={id ? `Select ${name ?? "product"}` : "Select all products on this page"}
     checked={id ? selection.selected.has(id) : total > 0 && count === total}
     disabled={selection.pending || !total}
     onChange={event => id ? selection.toggle(id, event.target.checked) : selection.toggleAll(event.target.checked)} />;

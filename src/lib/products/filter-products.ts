@@ -7,6 +7,8 @@ import {
   type ProductFilters,
 } from "@/types/products";
 
+import { surfaceKey } from "./surfaces";
+
 type SearchParamsReader = Pick<URLSearchParams, "get" | "getAll">;
 
 export type MutableProductFilters = Record<ProductFilterKey, string[]>;
@@ -53,10 +55,11 @@ export function parseProductFilters(
   const filters = createEmptyProductFilters();
 
   groups.forEach((group) => {
-    const validValues = new Map(group.options.map((option) => [option.value.toLocaleLowerCase(), option.value]));
+    const normalize = group.key === "surfaces" ? surfaceKey : (value: string) => value.toLocaleLowerCase();
+    const validValues = new Map(group.options.map((option) => [normalize(option.value), option.value]));
     filters[group.key] = [...new Set(searchParams
       .getAll(group.param)
-      .flatMap((value) => validValues.get(value.toLocaleLowerCase()) ?? []))];
+      .flatMap((value) => validValues.get(normalize(value)) ?? []))];
   });
 
   return filters;
@@ -129,7 +132,9 @@ export function filterProducts(
       const selected = filters[key];
       return (
         selected.length === 0 ||
-        selected.some((value) => product[key].some((candidate) => candidate.localeCompare(value, undefined, { sensitivity: "accent" }) === 0))
+        selected.some((value) => product[key].some((candidate) => key === "surfaces"
+          ? surfaceKey(candidate) === surfaceKey(value)
+          : candidate.localeCompare(value, undefined, { sensitivity: "accent" }) === 0))
       );
     });
   });

@@ -3,6 +3,7 @@ import type { CertificationPlaceholder, HomeMedia } from "@/types/home";
 export type JourneyItem = Readonly<{
   id: string; year: string | null; label: string; title: string; description: string;
   message?: string;
+  showMedia?: boolean;
   media: HomeMedia; order: number; published: boolean;
 }>;
 
@@ -83,7 +84,7 @@ export type MeetIconContent = Readonly<{
 
 export type MeetIconMediaSlot = Readonly<{
   key: string;
-  fieldName: "heroMediaId" | "journeyMediaId" | "manufacturingMediaId" | "technologyMediaId" | "finalCtaMediaId";
+  fieldName: "heroMediaId" | "journeyMediaId" | "manufacturingMediaId" | "technologyMediaId" | "finalCtaMediaId" | "sustainabilityMediaId" | "qualityMediaId" | "researchMediaId" | "innovationMediaId";
   label: string;
   title: string;
   description: string;
@@ -94,7 +95,7 @@ export type MeetIconMediaSlot = Readonly<{
 }>;
 
 export type MeetIconMediaGroup = Readonly<{
-  id: "hero" | "journey" | "manufacturing" | "technology" | "final-cta";
+  id: "hero" | "journey" | "manufacturing" | "technology" | "final-cta" | "sustainability" | "quality" | "research" | "innovation";
   number: string;
   title: string;
   description: string;
