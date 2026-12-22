@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { mediaUrl } from "@/lib/media";
+import { productPageNumber } from "@/lib/products/pagination";
 import { requireAdmin } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 import { deleteProductMarket, deleteProductMarkets, saveProductMarket } from "@/server/products/product-market";
@@ -26,9 +27,18 @@ const productSchema = z.object({
 function value(form: FormData, name: string) { const item = form.get(name); return typeof item === "string" ? item : ""; }
 function values(form: FormData, name: string) { return [...new Set(form.getAll(name).filter((item): item is string => typeof item === "string" && item.length > 0))]; }
 function jsonValue(source: string): unknown { try { return JSON.parse(source); } catch { return null; } }
-function editorUrl(idValue: string, error: string) {
-  const editor = idValue || "new";
-  return `/admin/products?editor=${encodeURIComponent(editor)}&error=${encodeURIComponent(error)}`;
+function productListUrl(form: FormData, updates: Record<string, string>) {
+  // Keep only list parameters; never redirect to a submitted external URL.
+  const requested = new URLSearchParams(value(form, "returnHref").split("?")[1] ?? "");
+  const query = new URLSearchParams();
+  for (const key of ["q", "status", "collection", "featured"]) {
+    const entry = requested.get(key);
+    if (entry) query.set(key, entry.slice(0, 100));
+  }
+  const page = productPageNumber(requested.get("page"));
+  if (page > 1) query.set("page", String(page));
+  for (const [key, entry] of Object.entries(updates)) query.set(key, entry);
+  return `/admin/products?${query}`;
 }
 function publicPaths(slug: string, oldSlug?: string | null) {
   revalidatePath("/products/export");
@@ -38,6 +48,7 @@ function publicPaths(slug: string, oldSlug?: string | null) {
 
 export async function saveProduct(form: FormData): Promise<void> {
   await requireAdmin();
+  const editorUrl = (idValue: string, error: string) => productListUrl(form, { editor: idValue || "new", error });
   const intent = value(form, "intent");
   const requestedState = intent === "draft" ? "DRAFT" : intent === "publish" ? "PUBLISHED" : value(form, "state");
   const parsed = productSchema.safeParse({
@@ -129,18 +140,18 @@ export async function saveProduct(form: FormData): Promise<void> {
   }
   publicPaths(input.slug, oldSlug);
   revalidatePath("/admin/products");
-  redirect("/admin/products?saved=1");
+  redirect(productListUrl(form, { saved: "1" }));
 }
 
 export async function archiveProduct(form: FormData): Promise<void> {
   await requireAdmin();
   const parsed = id.safeParse(value(form, "id"));
-  if (!parsed.success) redirect("/admin/products?error=Invalid%20product.");
+  if (!parsed.success) redirect(productListUrl(form, { error: "Invalid product." }));
   try {
     const product = await getDb().product.update({ where: { id: parsed.data }, data: { state: "ARCHIVED" }, select: { slug: true } });
     publicPaths(product.slug); revalidatePath("/admin/products");
-  } catch (cause) { console.error("Product archive failed", cause); redirect("/admin/products?error=The%20product%20could%20not%20be%20archived."); }
-  redirect("/admin/products?archived=1");
+  } catch (cause) { console.error("Product archive failed", cause); redirect(productListUrl(form, { error: "The product could not be archived." })); }
+  redirect(productListUrl(form, { archived: "1" }));
 }
 
 /** Permanently remove one Product and its owned relations. Enquiries retain
@@ -149,7 +160,7 @@ export async function archiveProduct(form: FormData): Promise<void> {
 export async function deleteProduct(form: FormData): Promise<void> {
   await requireAdmin();
   const parsed = id.safeParse(value(form, "id"));
-  if (!parsed.success) redirect("/admin/products?error=Invalid%20product.");
+  if (!parsed.success) redirect(productListUrl(form, { error: "Invalid product." }));
 
   let slug = "";
   try {
@@ -172,12 +183,12 @@ export async function deleteProduct(form: FormData): Promise<void> {
     const message = cause instanceof Error && cause.message === "MISSING"
       ? "This product no longer exists."
       : "The product could not be deleted. It may still be referenced by other catalogue data.";
-    redirect(`/admin/products?error=${encodeURIComponent(message)}`);
+    redirect(productListUrl(form, { error: message }));
   }
 
   publicPaths(slug);
   revalidatePath("/admin/products");
-  redirect("/admin/products?deleted=1");
+  redirect(productListUrl(form, { deleted: "1" }));
 }
 
 export async function deleteProducts(_previous: { error: string }, form: FormData): Promise<{ error: string }> {
@@ -215,35 +226,27 @@ export async function deleteProducts(_previous: { error: string }, form: FormDat
   revalidatePath("/admin/products");
   revalidatePath("/admin/sizes");
   revalidatePath("/admin/collections");
-  // Keep the current filters, allowing only known list query parameters.
-  const requested = new URLSearchParams(value(form, "returnHref").split("?")[1] ?? "");
-  const query = new URLSearchParams();
-  for (const key of ["q", "status", "collection", "featured"]) {
-    const entry = requested.get(key);
-    if (entry) query.set(key, entry.slice(0, 100));
-  }
-  query.set("deleted", String(ids.length));
-  redirect(`/admin/products?${query}`);
+  redirect(productListUrl(form, { deleted: String(ids.length) }));
 }
 
 export async function toggleProductFeatured(form: FormData): Promise<void> {
   await requireAdmin();
   const parsed = z.object({ id, target: toggleTarget }).safeParse({ id: value(form, "id"), target: value(form, "target") });
-  if (!parsed.success) redirect("/admin/products?error=Invalid%20Product%20update.");
+  if (!parsed.success) redirect(productListUrl(form, { error: "Invalid Product update." }));
   try {
     const product = await getDb().product.update({ where: { id: parsed.data.id }, data: { isFeatured: parsed.data.target === "on" }, select: { slug: true } });
     publicPaths(product.slug);
     revalidatePath("/admin/products");
   } catch (cause) {
     console.error("Product Featured update failed", cause);
-    redirect("/admin/products?error=The%20Featured%20setting%20could%20not%20be%20updated.");
+    redirect(productListUrl(form, { error: "The Featured setting could not be updated." }));
   }
 }
 
 export async function toggleProductPublished(form: FormData): Promise<void> {
   await requireAdmin();
   const parsed = z.object({ id, target: toggleTarget }).safeParse({ id: value(form, "id"), target: value(form, "target") });
-  if (!parsed.success) redirect("/admin/products?error=Invalid%20Product%20update.");
+  if (!parsed.success) redirect(productListUrl(form, { error: "Invalid Product update." }));
   let slug = "";
   try {
     const db = getDb();
@@ -276,7 +279,7 @@ export async function toggleProductPublished(form: FormData): Promise<void> {
       : code === "COLLECTION" ? "Publish all assigned Collections before publishing this Product."
       : code === "MISSING" ? "This Product no longer exists."
       : "The Product publishing status could not be updated.";
-    redirect(`/admin/products?error=${encodeURIComponent(message)}`);
+    redirect(productListUrl(form, { error: message }));
   }
   publicPaths(slug);
   revalidatePath("/admin/products");

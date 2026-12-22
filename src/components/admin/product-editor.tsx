@@ -35,6 +35,7 @@ type ProductEditorProps = Readonly<{
   data: ProductEditorData;
   error?: string;
   saved?: boolean;
+  returnHref?: string;
   onCancel?: () => void;
   onDirty?: () => void;
   onPendingChange?: (pending: boolean) => void;
@@ -460,7 +461,7 @@ function ProductFilterField({ definition, selected, onDirty }: Readonly<{
   </div>;
 }
 
-export function ProductEditor({ data, error, saved, onCancel, onDirty, onPendingChange }: ProductEditorProps) {
+export function ProductEditor({ data, error, saved, returnHref = "/admin/products", onCancel, onDirty, onPendingChange }: ProductEditorProps) {
   const product = data.product;
   const [name, setName] = useState(product?.name ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
@@ -534,6 +535,7 @@ export function ProductEditor({ data, error, saved, onCancel, onDirty, onPending
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     {saved ? <p className={styles.success} role="status">Product saved and public Product routes revalidated.</p> : null}
     <form action={saveProduct} className={styles.form} onChange={touch}>
+      <input name="returnHref" type="hidden" value={returnHref} />
       <PendingBridge onChange={onPendingChange} />
       <input name="id" type="hidden" value={product?.id ?? ""} />
       <input name="previewMediaId" type="hidden" value={mainImage} />

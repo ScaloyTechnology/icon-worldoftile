@@ -55,6 +55,7 @@ export function ProductEditorModal({ data, error, saved, returnHref = "/admin/pr
       data={data}
       error={error}
       saved={saved}
+      returnHref={returnHref}
       onCancel={requestClose}
       onDirty={() => setDirty(true)}
       onPendingChange={setPending}
