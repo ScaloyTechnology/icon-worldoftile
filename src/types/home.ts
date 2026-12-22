@@ -29,6 +29,8 @@ export type CertificationPlaceholder = Readonly<{
   label: string;
   supportingText: string;
   logoSrc?: string;
+  logoWidth?: number;
+  logoHeight?: number;
   issuer?: string;
   year?: string;
   documentHref?: string;

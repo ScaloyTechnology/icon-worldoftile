@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ProductsDiscoveryExperience } from "@/components/products/products-discovery-experience";
 import { ExportCatalogueRefresh } from "@/components/products/export-catalogue-refresh";
+import { ContainerPackingDetails } from "@/components/products/container-packing-details";
 import { getPaginatedProducts } from "@/server/products/product-pagination";
 import { productPageNumber, productSearchParams, type ProductSearchParams } from "@/lib/products/pagination";
 import { ProductLibrarySkeleton } from "@/components/products/product-library-skeleton";
@@ -20,6 +21,7 @@ export default function ExportProductsPage({ searchParams }: { searchParams: Pro
     <Suspense fallback={<ProductLibrarySkeleton />}>
       <ExportProductLibrary searchParams={searchParams} />
     </Suspense>
+    <ContainerPackingDetails />
   </main>;
 }
 

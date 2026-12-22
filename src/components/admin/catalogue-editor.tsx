@@ -7,6 +7,7 @@ import { useFormStatus } from "react-dom";
 
 import { AdminIcon } from "@/components/admin/admin-icons";
 import { adminRequestError, readAdminApiResponse } from "@/lib/admin-api-client";
+import { MAX_CATALOGUE_IMAGE_BYTES } from "@/lib/admin-upload-limits";
 import { saveCatalogue } from "@/server/admin/catalogue-actions";
 import type { CatalogueAdminAsset, CatalogueAdminRecord } from "@/types/catalogues-admin";
 import styles from "./catalogue-editor.module.css";
@@ -43,6 +44,10 @@ export function CatalogueEditor({ catalogue, error, returnHref }: Readonly<{ cat
 
   async function upload(kind: "cover" | "pdf", file: File | undefined) {
     if (!file) return;
+    if (kind === "cover" && file.size > MAX_CATALOGUE_IMAGE_BYTES) {
+      setUploadError("Catalogue cover images must be 30 MB or smaller.");
+      return;
+    }
     setUploading(kind);
     setUploadError("");
     try {
@@ -102,7 +107,7 @@ export function CatalogueEditor({ catalogue, error, returnHref }: Readonly<{ cat
           <div className={styles.mediaGrid}>
             <article className={styles.mediaCard}>
               <div className={styles.coverPreview}>{cover ? <Image alt={cover.alt} fill sizes="260px" src={cover.src} style={{ objectFit: "cover" }} unoptimized={!cover.src.startsWith("/")} /> : <span>Cover preview</span>}</div>
-              <div><p>Cover image</p><h4>{cover?.filename ?? "No cover selected"}</h4><small>JPG, PNG, WebP or AVIF · portrait artwork recommended</small><label className={styles.upload}><AdminIcon name="plus" />{uploading === "cover" ? "Uploading…" : cover ? "Replace cover" : "Upload cover"}<input accept="image/jpeg,image/png,image/webp,image/avif" disabled={Boolean(uploading)} onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ""; void upload("cover", file); }} type="file" /></label></div>
+              <div><p>Cover image</p><h4>{cover?.filename ?? "No cover selected"}</h4><small>JPG, PNG, WebP or AVIF · maximum 30 MB · portrait artwork recommended</small><label className={styles.upload}><AdminIcon name="plus" />{uploading === "cover" ? "Uploading…" : cover ? "Replace cover" : "Upload cover"}<input accept="image/jpeg,image/png,image/webp,image/avif" disabled={Boolean(uploading)} onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ""; void upload("cover", file); }} type="file" /></label></div>
             </article>
             <article className={styles.mediaCard}>
               <div className={styles.pdfPreview}><span>PDF</span><i>{pdf ? `${pdfMegabytes.toFixed(pdfMegabytes >= 10 ? 0 : 1)} MB` : "Digital publication"}</i></div>

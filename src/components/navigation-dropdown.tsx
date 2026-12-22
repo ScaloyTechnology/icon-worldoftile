@@ -24,6 +24,7 @@ function NavigationGroup({ item, mobile, parentOpen, navigate }: Readonly<{
 
   return <li className={styles.group}
     onPointerEnter={event => { if (!mobile && event.pointerType === "mouse") setExpanded(true); }}
+    onPointerLeave={event => { if (!mobile && event.pointerType === "mouse") setExpanded(false); }}
     onKeyDown={event => {
       if (event.key === "Escape" && expanded) {
         event.preventDefault();
@@ -109,9 +110,11 @@ export function NavigationDropdown({ label, href, items, upcoming = [], overview
 
   return <div ref={root} className={mobile ? styles.mobile : styles.desktop} data-open={open}
     onPointerEnter={event => {
-      // Hover opens the menu; leaving it must not collapse the panel while
-      // the visitor is moving between nested options.
+      // The trigger and all nested options share this hover boundary.
       if (!mobile && event.pointerType === "mouse") openDropdown();
+    }}
+    onPointerLeave={event => {
+      if (!mobile && event.pointerType === "mouse") setOpen(false);
     }}
     onKeyDown={event => {
       if (event.key === "Escape" && open) {

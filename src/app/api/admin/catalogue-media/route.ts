@@ -4,6 +4,7 @@ import { unlink, writeFile } from "node:fs/promises";
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 
+import { MAX_CATALOGUE_IMAGE_BYTES } from "@/lib/admin-upload-limits";
 import { mediaUrl } from "@/lib/media";
 import { trustedRequestOrigin } from "@/server/auth/policy";
 import { currentAdmin } from "@/server/auth/session";
@@ -47,8 +48,8 @@ export async function POST(request: NextRequest) {
       return fail(kind === "pdf" ? "Use a valid PDF file." : "Use a JPG, PNG, WebP or AVIF cover image.", 400);
     }
     if (!Number.isSafeInteger(entry.size) || entry.size < 1) return fail("The selected file has an invalid size.", 400);
-    const maximumBytes = kind === "pdf" ? 100 * 1024 * 1024 : 25 * 1024 * 1024;
-    if (entry.size > maximumBytes) return fail(kind === "pdf" ? "Catalogue PDFs must be 100 MB or smaller." : "Catalogue cover images must be 25 MB or smaller.", 413);
+    const maximumBytes = kind === "pdf" ? 100 * 1024 * 1024 : MAX_CATALOGUE_IMAGE_BYTES;
+    if (entry.size > maximumBytes) return fail(kind === "pdf" ? "Catalogue PDFs must be 100 MB or smaller." : "Catalogue cover images must be 30 MB or smaller.", 413);
 
     const bytes = Buffer.from(await entry.arrayBuffer());
     if (bytes.byteLength !== entry.size) return fail("The selected file could not be read.", 400);

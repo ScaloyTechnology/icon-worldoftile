@@ -5,6 +5,14 @@ import type { MeetIconContent } from "@/types/meet-icon";
 const journeyMedia = [clientAssets.austin, clientAssets.opal, clientAssets.travertino, clientAssets.cotto, clientAssets.mystone, clientAssets.star];
 const technologyMedia = [clientAssets.travertino, clientAssets.mystone, clientAssets.cotto, clientAssets.denim, clientAssets.star, clientAssets.opal];
 
+// Original certification artwork supplied in the project root.
+const certificationLogos = [
+  { logoSrc: "/certifications/ce-original.png", logoWidth: 231, logoHeight: 165 },
+  { logoSrc: "/certifications/iso-original.png", logoWidth: 204, logoHeight: 205 },
+  { logoSrc: "/certifications/ukca-original.png", logoWidth: 178, logoHeight: 178 },
+  { logoSrc: "/certifications/isi-original.png", logoWidth: 222, logoHeight: 217 },
+] as const;
+
 // Editorial names for the compact journey; the underlying company history
 // and CMS media-slot order remain unchanged.
 const journeyNames: Readonly<Record<string, string>> = {
@@ -168,7 +176,7 @@ export const meetIconContent = {
       id: `certification-${index + 1}`,
       label: mark,
       supportingText: "Shown in the client company profile.",
-      logoSrc: ["/certifications/ce-original.jpeg", "/certifications/iso-9001.svg", "/certifications/ukca.svg", "/certifications/is-15622.svg"][index]!,
+      ...certificationLogos[index]!,
     })),
   },
   suppliers: {

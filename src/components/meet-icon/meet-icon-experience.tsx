@@ -324,7 +324,7 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
         <ol className="meet-certifications__rail">
           {content.certifications.items.map((item, index) => (
             <li key={item.id} data-has-logo={Boolean(item.logoSrc)}>
-              <div className="meet-certifications__mark" aria-hidden="true">{item.logoSrc ? <Image alt="" height={104} src={item.logoSrc} width={180} /> : String(index + 1).padStart(2, "0")}</div>
+              <div className="meet-certifications__mark" aria-hidden="true">{item.logoSrc ? <Image alt="" height={item.logoHeight ?? 104} src={item.logoSrc} width={item.logoWidth ?? 180} unoptimized /> : String(index + 1).padStart(2, "0")}</div>
               <h3>{item.label}</h3>
               {item.documentHref ? <Link className="text-link" href={item.documentHref}>View document <Arrow /></Link> : null}
             </li>
