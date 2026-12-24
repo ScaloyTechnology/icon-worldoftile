@@ -1,11 +1,4 @@
-/** Client-defined Surface taxonomy from docs/Website Plan.pdf, page 12. */
-export const clientSurfaceTaxonomy = [
-  "Matt",
-  "High gloss",
-  "Carving",
-  "Double digital",
-  "GVT",
-  "PGVT",
-  "Full body",
-  "Porcelain",
-] as const;
+import homepageFinishes from "@/content/homepage-finishes.json";
+
+/** Public finishes supplied in surface fetch images; product assignments stay data-driven. */
+export const clientSurfaceTaxonomy: readonly string[] = homepageFinishes.map(finish => finish.name);

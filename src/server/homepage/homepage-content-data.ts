@@ -4,8 +4,9 @@ import { cache } from "react";
 import { z } from "zod";
 
 import { clientAssets } from "@/content/assets";
-import { HOMEPAGE_ARTWORK_REVISION, homepageArtwork, homepageHeroArtwork as heroCategoryDefinitions, homepageSurfaceArtwork } from "@/content/homepage-art-direction";
-import { clientSurfaceTaxonomy } from "@/content/product-taxonomy";
+import { HOMEPAGE_ARTWORK_REVISION, homepageArtwork, homepageHeroArtwork as heroCategoryDefinitions } from "@/content/homepage-art-direction";
+import homepageFinishes from "@/content/homepage-finishes.json";
+import { isPublicSurface } from "@/lib/products/surfaces";
 import { mediaUrl } from "@/lib/media";
 import { getPublicCollections, type PublicCollection } from "@/server/collections/public-collections";
 import { getDb } from "@/server/db";
@@ -18,8 +19,6 @@ import type {
   HomepageSurfacePreview,
 } from "@/types/homepage-content";
 
-const surfaceFallbackImages = homepageSurfaceArtwork.map((id) => homepageArtwork(id));
-
 const mediaId = z.string().trim().max(64);
 
 export const homepageMediaPayloadSchema = z.object({
@@ -31,6 +30,9 @@ export const homepageMediaPayloadSchema = z.object({
   houseMainMediaId: mediaId,
   houseDetailMediaId: mediaId,
   surfaceMediaIds: z.array(mediaId).length(8),
+  // Legacy positional slots belong to the old eight-card gallery. New image
+  // overrides use stable finish IDs so saved artwork cannot shift to another finish.
+  surfaceMediaById: z.record(z.string(), mediaId).default({}),
 });
 
 export type HomepageMediaPayload = z.infer<typeof homepageMediaPayloadSchema>;
@@ -44,6 +46,7 @@ export function defaultHomepageMediaPayload(): HomepageMediaPayload {
     houseMainMediaId: "",
     houseDetailMediaId: "",
     surfaceMediaIds: Array.from({ length: 8 }, () => ""),
+    surfaceMediaById: {},
   };
 }
 
@@ -81,7 +84,7 @@ async function mediaLookup(payload: HomepageMediaPayload) {
   const ids = [...new Set([
     payload.houseMainMediaId,
     payload.houseDetailMediaId,
-    ...payload.surfaceMediaIds,
+    ...Object.values(payload.surfaceMediaById),
   ].filter(Boolean))];
   if (!ids.length) return new Map<string, { id: string; storageKey: string; alt: string; width: number | null; height: number | null }>();
   const assets = await getDb().mediaAsset.findMany({
@@ -130,18 +133,20 @@ const getHomepageBaseContent = cache(async (): Promise<HomepageContentData> => {
 
   // This curated section always uses these exact labels and links. Loading
   // every catalogue facet here only competes with the header/CMS queries.
-  const surfaceOptions = clientSurfaceTaxonomy.map(value => ({ value, label: value }));
-  const surfaceParam = "surface";
-  const surfaces: HomepageSurfacePreview[] = surfaceOptions.map((option, index) => {
-    const image = surfaceFallbackImages[index] ?? homepageArtwork("rapolano-natural");
-    return {
-      id: `surface-${index + 1}`,
-      value: option.value,
-      name: option.label,
-      image,
-      href: surfaceHref(surfaceParam, option.value),
-    };
-  });
+  const surfaces: HomepageSurfacePreview[] = homepageFinishes.map(finish => ({
+    id: finish.id,
+    value: finish.name,
+    name: finish.name,
+    image: {
+      src: finish.src,
+      width: finish.width,
+      height: finish.height,
+      alt: `${finish.name} surface finish in an architectural setting`,
+      placeholderLabel: finish.name,
+      tone: "stone",
+    },
+    href: surfaceHref("surface", finish.name),
+  }));
 
   return {
     heroScenes: [
@@ -203,10 +208,10 @@ function contentWithMedia(
       image: resolvedMedia(base.discover.image, payload.houseMainMediaId, assets).media,
     },
     surfaceArchiveImage: resolvedMedia(base.surfaceArchiveImage, payload.houseDetailMediaId, assets).media,
-    surfaces: base.surfaces.map((surface, index) => ({
+    surfaces: base.surfaces.map((surface) => ({
       ...surface,
       image: surface.image
-        ? resolvedMedia(surface.image, payload.surfaceMediaIds[index] ?? "", assets).media
+        ? resolvedMedia(surface.image, payload.surfaceMediaById[surface.id] ?? "", assets).media
         : surface.image,
     })),
   };
@@ -252,22 +257,27 @@ function editorGroups(
       id: "explore-surfaces",
       number: "02",
       title: "Explore surfaces",
-      description: "Eight images matched one-to-one with the existing surface cards. Labels, links and animation remain protected.",
-      slots: base.surfaces.map((surface, index) => slot({ key: `surface-${index + 1}`, fieldName: "surfaceMediaId", label: `${String(index + 1).padStart(2, "0")} / Surface`, title: surface.name, description: `Image used for the ${surface.name} surface card.`, recommendation: "Portrait architectural image · recommended 1200 × 1800 px or larger", fallback: surface.image ?? surfaceFallbackImages[index] ?? clientAssets.crossCut, selectedId: payload.surfaceMediaIds[index] ?? "" }, assets)),
+      description: "One image for each finish in the homepage gallery. Finish names and product filter links are fixed.",
+      slots: base.surfaces.map((surface, index) => slot({ key: surface.id, fieldName: `surfaceMediaId:${surface.id}`, label: `${String(index + 1).padStart(2, "0")} / Surface`, title: surface.name, description: `Image used for the ${surface.name} surface card.`, recommendation: "Architectural image · recommended 1200 px or larger", fallback: surface.image ?? clientAssets.crossCut, selectedId: payload.surfaceMediaById[surface.id] ?? "" }, assets)),
     },
   ];
 }
 
+function publicHomepageContent(content: HomepageContentData): HomepageContentData {
+  // Preserve the public visibility rules independently of saved media selections.
+  return { ...content, surfaces: content.surfaces.filter(surface => isPublicSurface(surface.value)) };
+}
+
 export const getHomepageContent = cache(async (): Promise<HomepageContentData> => {
   const base = await getHomepageBaseContent();
-  if (!process.env.DATABASE_URL) return base;
+  if (!process.env.DATABASE_URL) return publicHomepageContent(base);
   try {
     const payload = await readPayload(true) ?? defaultHomepageMediaPayload();
     const assets = await mediaLookup(payload);
-    return contentWithMedia(base, payload, assets);
+    return publicHomepageContent(contentWithMedia(base, payload, assets));
   } catch (cause) {
     console.error("Homepage media could not be loaded", cause);
-    return base;
+    return publicHomepageContent(base);
   }
 });
 

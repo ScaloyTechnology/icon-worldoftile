@@ -8,14 +8,11 @@ import { requireAdmin } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 import { defaultHomepageMediaPayload, homepageMediaPayloadSchema } from "@/server/homepage/homepage-content-data";
 import { HOMEPAGE_ARTWORK_REVISION } from "@/content/homepage-art-direction";
+import homepageFinishes from "@/content/homepage-finishes.json";
 
 function value(formData: FormData, name: string) {
   const entry = formData.get(name);
   return typeof entry === "string" ? entry.trim() : "";
-}
-
-function values(formData: FormData, name: string) {
-  return formData.getAll(name).map((entry) => typeof entry === "string" ? entry.trim() : "");
 }
 
 function errorUrl(message: string) {
@@ -24,11 +21,14 @@ function errorUrl(message: string) {
 
 export async function saveHomepageMedia(formData: FormData): Promise<void> {
   await requireAdmin();
-  const parsed = homepageMediaPayloadSchema.pick({ houseMainMediaId: true, houseDetailMediaId: true, surfaceMediaIds: true }).safeParse({
+  if (homepageFinishes.some(finish => !formData.has(`surfaceMediaId:${finish.id}`))) {
+    redirect(errorUrl("The Home Page media form has changed. Refresh the page and try again."));
+  }
+  const parsed = homepageMediaPayloadSchema.pick({ houseMainMediaId: true, houseDetailMediaId: true, surfaceMediaById: true }).safeParse({
     artworkRevision: HOMEPAGE_ARTWORK_REVISION,
     houseMainMediaId: value(formData, "houseMainMediaId"),
     houseDetailMediaId: value(formData, "houseDetailMediaId"),
-    surfaceMediaIds: values(formData, "surfaceMediaId"),
+    surfaceMediaById: Object.fromEntries(homepageFinishes.map(finish => [finish.id, value(formData, `surfaceMediaId:${finish.id}`)])),
   });
 
   if (!parsed.success) redirect(errorUrl("The Home Page media form was incomplete. Refresh the page and try again."));
@@ -38,7 +38,7 @@ export async function saveHomepageMedia(formData: FormData): Promise<void> {
     const selectedIds = [...new Set([
       parsed.data.houseMainMediaId,
       parsed.data.houseDetailMediaId,
-      ...parsed.data.surfaceMediaIds,
+      ...Object.values(parsed.data.surfaceMediaById),
     ].filter(Boolean))];
     if (selectedIds.length) {
       const approvedCount = await db.mediaAsset.count({

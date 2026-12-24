@@ -1,0 +1,415 @@
+[
+  {
+    "id": "canvas",
+    "name": "Canvas",
+    "src": "/assets/home/finishes/canvas.jpg",
+    "width": 1771,
+    "height": 1771
+  },
+  {
+    "id": "carving",
+    "name": "Carving",
+    "src": "/assets/home/finishes/carving.png",
+    "width": 576,
+    "height": 1023
+  },
+  {
+    "id": "color-body-polish",
+    "name": "Color Body Polish",
+    "src": "/assets/home/finishes/color-body-polish.jpg",
+    "width": 2100,
+    "height": 1400
+  },
+  {
+    "id": "color-body",
+    "name": "Color Body",
+    "src": "/assets/home/finishes/color-body.jpg",
+    "width": 1500,
+    "height": 1061
+  },
+  {
+    "id": "crystal-polish",
+    "name": "Crystal Polish",
+    "src": "/assets/home/finishes/crystal-polish.png",
+    "width": 765,
+    "height": 957
+  },
+  {
+    "id": "dew-grit",
+    "name": "Dew Grit",
+    "src": "/assets/home/finishes/dew-grit.png",
+    "width": 709,
+    "height": 887
+  },
+  {
+    "id": "elegance-light",
+    "name": "Elegance Light",
+    "src": "/assets/home/finishes/elegance-light.jpg",
+    "width": 873,
+    "height": 757
+  },
+  {
+    "id": "elegance-medio",
+    "name": "Elegance Medio",
+    "src": "/assets/home/finishes/elegance-medio.jpg",
+    "width": 1145,
+    "height": 819
+  },
+  {
+    "id": "feather-matt",
+    "name": "FEATHER MATT",
+    "src": "/assets/home/finishes/feather-matt.jpg",
+    "width": 1872,
+    "height": 1247
+  },
+  {
+    "id": "full-body-matt",
+    "name": "Full Body Matt",
+    "src": "/assets/home/finishes/full-body-matt.jpg",
+    "width": 1417,
+    "height": 1181
+  },
+  {
+    "id": "full-body-polished",
+    "name": "Full Body Polished",
+    "src": "/assets/home/finishes/full-body-polished.png",
+    "width": 638,
+    "height": 1134
+  },
+  {
+    "id": "glazed-color-body-polish",
+    "name": "Glazed Color Body Polish",
+    "src": "/assets/home/finishes/glazed-color-body-polish.jpg",
+    "width": 2400,
+    "height": 1600
+  },
+  {
+    "id": "glimmer-stone",
+    "name": "Glimmer Stone",
+    "src": "/assets/home/finishes/glimmer-stone.jpg",
+    "width": 2100,
+    "height": 1400
+  },
+  {
+    "id": "glossy",
+    "name": "Glossy",
+    "src": "/assets/home/finishes/glossy.jpg",
+    "width": 2835,
+    "height": 1890
+  },
+  {
+    "id": "granilla-matt",
+    "name": "Granilla Matt",
+    "src": "/assets/home/finishes/granilla-matt.jpg",
+    "width": 1942,
+    "height": 2430
+  },
+  {
+    "id": "granilla",
+    "name": "Granilla",
+    "src": "/assets/home/finishes/granilla.jpg",
+    "width": 1860,
+    "height": 1860
+  },
+  {
+    "id": "grit-tech",
+    "name": "Grit Tech",
+    "src": "/assets/home/finishes/grit-tech.jpg",
+    "width": 1500,
+    "height": 1154
+  },
+  {
+    "id": "gvt",
+    "name": "GVT",
+    "src": "/assets/home/finishes/gvt.jpg",
+    "width": 1800,
+    "height": 1490
+  },
+  {
+    "id": "heritage",
+    "name": "Heritage",
+    "src": "/assets/home/finishes/heritage.jpg",
+    "width": 2100,
+    "height": 1401
+  },
+  {
+    "id": "high-gloss-light-color",
+    "name": "High Gloss Light Color",
+    "src": "/assets/home/finishes/high-gloss-light-color.jpg",
+    "width": 1650,
+    "height": 1458
+  },
+  {
+    "id": "high-gloss",
+    "name": "High gloss",
+    "src": "/assets/home/finishes/high-gloss.jpg",
+    "width": 1800,
+    "height": 1450
+  },
+  {
+    "id": "iglam",
+    "name": "iGlam",
+    "src": "/assets/home/finishes/iglam.jpg",
+    "width": 1200,
+    "height": 1977
+  },
+  {
+    "id": "igraffiti",
+    "name": "iGraffiti",
+    "src": "/assets/home/finishes/igraffiti.jpg",
+    "width": 1500,
+    "height": 1304
+  },
+  {
+    "id": "iluxury",
+    "name": "iLuxury",
+    "src": "/assets/home/finishes/iluxury.jpg",
+    "width": 1650,
+    "height": 1500
+  },
+  {
+    "id": "imagic",
+    "name": "iMagic",
+    "src": "/assets/home/finishes/imagic.avif",
+    "width": 1800,
+    "height": 1440
+  },
+  {
+    "id": "imetalox",
+    "name": "iMetalox",
+    "src": "/assets/home/finishes/imetalox.avif",
+    "width": 1080,
+    "height": 1258
+  },
+  {
+    "id": "ishape-glitter",
+    "name": "iShape Glitter",
+    "src": "/assets/home/finishes/ishape-glitter.avif",
+    "width": 1590,
+    "height": 1060
+  },
+  {
+    "id": "ishape-plus",
+    "name": "iShape Plus",
+    "src": "/assets/home/finishes/ishape-plus.avif",
+    "width": 1800,
+    "height": 1200
+  },
+  {
+    "id": "ishape",
+    "name": "iShape",
+    "src": "/assets/home/finishes/ishape.avif",
+    "width": 1200,
+    "height": 1698
+  },
+  {
+    "id": "isheen",
+    "name": "iSheen",
+    "src": "/assets/home/finishes/isheen.avif",
+    "width": 1200,
+    "height": 1363
+  },
+  {
+    "id": "isparkle",
+    "name": "iSparkle",
+    "src": "/assets/home/finishes/isparkle.avif",
+    "width": 1440,
+    "height": 1440
+  },
+  {
+    "id": "iwood",
+    "name": "iWood",
+    "src": "/assets/home/finishes/iwood.avif",
+    "width": 1500,
+    "height": 1062
+  },
+  {
+    "id": "l-and-l",
+    "name": "L & L",
+    "src": "/assets/home/finishes/l-and-l.avif",
+    "width": 1500,
+    "height": 1200
+  },
+  {
+    "id": "lappato-matt",
+    "name": "Lappato Matt",
+    "src": "/assets/home/finishes/lappato-matt.avif",
+    "width": 1920,
+    "height": 1280
+  },
+  {
+    "id": "lush-grip",
+    "name": "Lush Grip",
+    "src": "/assets/home/finishes/lush-grip.avif",
+    "width": 1500,
+    "height": 1060
+  },
+  {
+    "id": "lux-glitter",
+    "name": "Lux Glitter",
+    "src": "/assets/home/finishes/lux-glitter.avif",
+    "width": 1650,
+    "height": 1232
+  },
+  {
+    "id": "lux-matt",
+    "name": "Lux Matt",
+    "src": "/assets/home/finishes/lux-matt.avif",
+    "width": 1650,
+    "height": 1167
+  },
+  {
+    "id": "magic",
+    "name": "Magic",
+    "src": "/assets/home/finishes/magic.avif",
+    "width": 1920,
+    "height": 1279
+  },
+  {
+    "id": "matt",
+    "name": "Matt",
+    "src": "/assets/home/finishes/matt.jpg",
+    "width": 2500,
+    "height": 1991
+  },
+  {
+    "id": "metallic",
+    "name": "Metallic",
+    "src": "/assets/home/finishes/metallic.jpg",
+    "width": 1890,
+    "height": 3000
+  },
+  {
+    "id": "natural",
+    "name": "Natural",
+    "src": "/assets/home/finishes/natural.jpg",
+    "width": 1500,
+    "height": 918
+  },
+  {
+    "id": "pixel",
+    "name": "Pixel",
+    "src": "/assets/home/finishes/pixel.jpg",
+    "width": 1950,
+    "height": 1300
+  },
+  {
+    "id": "polish",
+    "name": "Polish",
+    "src": "/assets/home/finishes/polish.jpg",
+    "width": 1800,
+    "height": 1450
+  },
+  {
+    "id": "polished-glimmer",
+    "name": "Polished Glimmer",
+    "src": "/assets/home/finishes/polished-glimmer.jpg",
+    "width": 2025,
+    "height": 1624
+  },
+  {
+    "id": "r10-surface",
+    "name": "R10 Surface",
+    "src": "/assets/home/finishes/r10-surface.jpg",
+    "width": 1200,
+    "height": 1320
+  },
+  {
+    "id": "river-wash",
+    "name": "River Wash",
+    "src": "/assets/home/finishes/river-wash.jpg",
+    "width": 1500,
+    "height": 1060
+  },
+  {
+    "id": "rock-lappato-matt",
+    "name": "Rock Lappato Matt",
+    "src": "/assets/home/finishes/rock-lappato-matt.jpg",
+    "width": 1772,
+    "height": 1181
+  },
+  {
+    "id": "rock-natural-matt",
+    "name": "Rock Natural Matt",
+    "src": "/assets/home/finishes/rock-natural-matt.jpg",
+    "width": 1772,
+    "height": 1181
+  },
+  {
+    "id": "royal-polish",
+    "name": "Royal Polish",
+    "src": "/assets/home/finishes/royal-polish.jpg",
+    "width": 1800,
+    "height": 1385
+  },
+  {
+    "id": "rustic",
+    "name": "Rustic",
+    "src": "/assets/home/finishes/rustic.jpg",
+    "width": 2250,
+    "height": 1777
+  },
+  {
+    "id": "sandp-matt",
+    "name": "S&P Matt",
+    "src": "/assets/home/finishes/sandp-matt.jpg",
+    "width": 1303,
+    "height": 912
+  },
+  {
+    "id": "sandp-polish",
+    "name": "S&P Polish",
+    "src": "/assets/home/finishes/sandp-polish.jpg",
+    "width": 1772,
+    "height": 1424
+  },
+  {
+    "id": "semi-high-gloss",
+    "name": "Semi - High Gloss",
+    "src": "/assets/home/finishes/semi-high-gloss.jpg",
+    "width": 1500,
+    "height": 1457
+  },
+  {
+    "id": "shiny",
+    "name": "Shiny",
+    "src": "/assets/home/finishes/shiny.jpg",
+    "width": 2835,
+    "height": 2083
+  },
+  {
+    "id": "silk",
+    "name": "Silk",
+    "src": "/assets/home/finishes/silk.jpg",
+    "width": 2400,
+    "height": 1333
+  },
+  {
+    "id": "stonetek",
+    "name": "Stonetek",
+    "src": "/assets/home/finishes/stonetek.jpg",
+    "width": 1500,
+    "height": 1000
+  },
+  {
+    "id": "tropical",
+    "name": "Tropical",
+    "src": "/assets/home/finishes/tropical.jpg",
+    "width": 2100,
+    "height": 1751
+  },
+  {
+    "id": "zero-collection",
+    "name": "Zero Collection",
+    "src": "/assets/home/finishes/zero-collection.jpg",
+    "width": 1800,
+    "height": 1500
+  },
+  {
+    "id": "zero-matt",
+    "name": "Zero Matt",
+    "src": "/assets/home/finishes/zero-matt.jpg",
+    "width": 2520,
+    "height": 1680
+  }
+]

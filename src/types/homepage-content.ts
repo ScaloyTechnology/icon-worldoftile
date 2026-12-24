@@ -65,7 +65,7 @@ export type HomepageContentData = Readonly<{
 
 export type HomepageMediaSlot = Readonly<{
   key: string;
-  fieldName: "heroTileMediaId" | "heroInteriorMediaId" | "houseMainMediaId" | "houseDetailMediaId" | "surfaceMediaId";
+  fieldName: "heroTileMediaId" | "heroInteriorMediaId" | "houseMainMediaId" | "houseDetailMediaId" | "surfaceMediaId" | `surfaceMediaId:${string}`;
   titleInput?: Readonly<{ name: "heroTitle"; value: string }>;
   label: string;
   title: string;

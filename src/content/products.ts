@@ -1,5 +1,6 @@
 import type { HomeMedia, MediaTone } from "@/types/home";
 import { clientSurfaceTaxonomy } from "@/content/product-taxonomy";
+import { isPublicSurface } from "@/lib/products/surfaces";
 import type {
   Product,
   ProductCollection,
@@ -147,7 +148,7 @@ export const productFilterGroups = [
   { key: "locations", label: "Location", param: "location", description: "Suggested interior and project contexts.", options: taxonomyOptions([...new Set(["Bathroom", "Bedroom", "Kitchen", "Balcony", "Outdoor", "Commercial", "Stairs", ...products.flatMap((product) => product.locations)])]) },
   { key: "sizes", label: "Size", param: "size", description: "Verified dimensions from source folders.", options: options("sizes") },
   { key: "finishes", label: "Finish", param: "finish", description: "Awaiting approved product data.", options: [] },
-  { key: "surfaces", label: "Surface", param: "surface", description: "Client-defined surface classifications; individual product mappings remain data-driven.", options: clientSurfaceTaxonomy.map((value) => ({ value, label: value })) },
+  { key: "surfaces", label: "Surface", param: "surface", description: "Client-defined surface classifications; individual product mappings remain data-driven.", options: clientSurfaceTaxonomy.filter(isPublicSurface).map((value) => ({ value, label: value })) },
   { key: "colors", label: "Colours", param: "colour", description: "Colour words transcribed from source filenames.", options: taxonomyOptions([...new Set(["White", "Beige", "Cream", "Pink", "Blue", "Green", "Orange", "Grey", "Brown", "Black", ...products.flatMap((product) => product.colors)])]) },
   { key: "looks", label: "Look & feel", param: "look", description: "Visual groupings for the development index.", options: taxonomyOptions([...new Set(["Marble", "Wood", "Fabric", "Plain", "Metallic", "Stone", "Concrete", "Decor", ...products.flatMap((product) => product.looks)])]) },
   { key: "applications", label: "Application", param: "application", description: "Suggested architectural uses.", options: taxonomyOptions([...new Set(["Flooring", "Elevation", "Parking", "Wall", "Subway", "Countertop", ...products.flatMap((product) => product.applications)])]) },

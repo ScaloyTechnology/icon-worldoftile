@@ -1,10 +1,11 @@
 import "server-only";
 import { cache } from "react";
+import { clientSurfaceTaxonomy } from "@/content/product-taxonomy";
 import type { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/server/db";
 import { getPublicCollections } from "@/server/collections/public-collections";
 import { managedProductFilterTaxonomy } from "@/lib/products/product-filter-taxonomy";
-import { surfaceKey, surfaceLabel } from "@/lib/products/surfaces";
+import { isPublicSurface, surfaceKey, surfaceLabel } from "@/lib/products/surfaces";
 import { filterProducts, parseProductDiscoveryState, sortProducts } from "@/lib/products/filter-products";
 import { PRODUCT_PAGE_SIZE, productPageNumber, productSearchParams, type PaginatedProducts, type ProductSearchParams } from "@/lib/products/pagination";
 import type { ProductCollection, ProductDiscoveryData, ProductFilterGroup, ProductMarket } from "@/types/products";
@@ -50,11 +51,12 @@ const readCatalogue = cache(async (market?: ProductMarket) => {
     media: item.image ?? { src: null, alt: item.name, placeholderLabel: item.name, tone: "stone" },
   }));
   const filterGroups: ProductFilterGroup[] = definitions.map(([key, label, param, kind]) => {
-    const defaults = managedProductFilterTaxonomy.find(group => group.key === key)?.options ?? [];
+    const defaults = key === "surfaces" ? clientSurfaceTaxonomy : managedProductFilterTaxonomy.find(group => group.key === key)?.options ?? [];
     const discovered = key === "sizes" ? sizes.map(item => item.label) : key === "thicknesses"
       ? thicknesses.map(item => `${Number(item.thicknessMm)} mm`) : attributes.filter(item => item.definition.kind === kind).map(item => item.label);
     const labels = new Map<string, string>();
     for (const value of [...defaults, ...discovered]) {
+      if (key === "surfaces" && !isPublicSurface(value)) continue;
       const normalized = key === "surfaces" ? surfaceKey(value) : value.toLowerCase();
       if (!labels.has(normalized)) labels.set(normalized, key === "surfaces" ? surfaceLabel(value) : value);
     }

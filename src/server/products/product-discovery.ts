@@ -2,7 +2,9 @@ import "server-only";
 
 import { cache } from "react";
 import { productCollections, products } from "@/content/products";
+import { clientSurfaceTaxonomy } from "@/content/product-taxonomy";
 import { managedProductFilterTaxonomy } from "@/lib/products/product-filter-taxonomy";
+import { isPublicSurface, surfaceKey } from "@/lib/products/surfaces";
 import { getPublicCollections } from "@/server/collections/public-collections";
 import { getDb } from "@/server/db";
 import { mapProductRow, productListInclude } from "./product-mapper";
@@ -25,13 +27,14 @@ const requestedOptions: Partial<Record<ProductFilterKey, readonly string[]>> = O
 
 function filtersFrom(publicProducts: readonly Product[]): readonly ProductFilterGroup[] {
   return filterDefinitions.map(([key, label, param, description]) => {
-    const requested = requestedOptions[key] ?? [];
+    const requested = key === "surfaces" ? clientSurfaceTaxonomy : requestedOptions[key] ?? [];
     const discovered = publicProducts.flatMap((product) => product[key]);
-    const requestedKeys = new Set(requested.map((value) => value.toLocaleLowerCase()));
+    const optionKey = (value: string) => key === "surfaces" ? surfaceKey(value) : value.toLocaleLowerCase();
+    const requestedKeys = new Set(requested.map(optionKey));
     const discoveredExtras = [...new Map(discovered
-      .filter((value) => !requestedKeys.has(value.toLocaleLowerCase()))
-      .map((value) => [value.toLocaleLowerCase(), value])).values()].sort((a, b) => key === "thicknesses" ? parseFloat(a) - parseFloat(b) : a.localeCompare(b));
-    const values = [...requested, ...discoveredExtras];
+      .filter((value) => !requestedKeys.has(optionKey(value)))
+      .map((value) => [optionKey(value), value])).values()].sort((a, b) => key === "thicknesses" ? parseFloat(a) - parseFloat(b) : a.localeCompare(b));
+    const values = [...requested, ...discoveredExtras].filter(value => key !== "surfaces" || isPublicSurface(value));
     return { key, label, param, description, options: values.map((value) => ({ value, label: value })) };
   });
 }
