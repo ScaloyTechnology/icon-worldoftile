@@ -1,0 +1,48 @@
+.indicator {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .85rem;
+  padding: 1rem;
+  background: #e9e6e0e8;
+  color: #675d50;
+  text-align: center;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.indicator[data-tone="dark"] {
+  background: #24231fcc;
+  color: #ded2bc;
+}
+
+.spinner {
+  display: block;
+  flex: 0 0 auto;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  animation: spin .9s linear infinite;
+}
+
+.label {
+  font-size: .65rem;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}

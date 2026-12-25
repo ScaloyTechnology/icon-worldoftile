@@ -116,6 +116,7 @@ export function HomepageContent({ data }: { data: HomepageContentData }) {
                     alt={image.alt}
                     fill
                     loading="lazy"
+                    showLoading
                     quality={75}
                     sizes={sizes}
                     src={image.src}

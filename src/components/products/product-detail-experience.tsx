@@ -4,6 +4,7 @@ import Image from "@/components/reliable-image";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Arrow } from "@/components/arrow";
+import { ImageLoadingIndicator } from "@/components/image-loading-indicator";
 import type { ProductDetailData } from "@/types/product-detail";
 import styles from "./product-detail.module.css";
 
@@ -238,6 +239,7 @@ export function ProductDetailExperience({ data }: Readonly<{ data: ProductDetail
             }}
           />)}
           <span className={styles.lens} aria-hidden="true" />
+          {galleryLoading && <ImageLoadingIndicator tone="dark" />}
         </button>
         {heroImages.length > 1 ? <div className={styles.heroThumbnails} role="group" aria-label={`${data.product.name} image gallery`}>
           {heroImages.map((image, index) => <button aria-label={`Show ${data.product.name} image ${index + 1}`} aria-pressed={selectedHeroImage.src === image.src} key={image.src} onClick={() => selectHeroImage(image.src)} type="button">
@@ -287,6 +289,8 @@ export function ProductDetailExperience({ data }: Readonly<{ data: ProductDetail
           fill
           quality={100}
           sizes="100vw"
+          showLoading
+          loadingTone="dark"
           src={activeHeroImage.src}
           style={{ objectFit: "scale-down", transform: `scale(${imageZoom})`, transformOrigin: "50% 50%" }}
           unoptimized

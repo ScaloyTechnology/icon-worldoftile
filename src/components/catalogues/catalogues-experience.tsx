@@ -106,11 +106,9 @@ export function CataloguesExperience({ catalogues }: Readonly<{ catalogues: read
   return <main className={styles.page} id="main">
     <section className={styles.hero} data-header-theme="light">
       <div className={styles.heroCopy}>
-        <p className="eyebrow">ICON / Publication library</p>
         <h1><span>Material</span><span>catalogues.</span></h1>
         <p>Explore current collections, surface characters and applications through ICON’s digital publications.</p>
       </div>
-      <div className={styles.heroIndex}><span>PUBLICATIONS</span><b>{String(catalogues.length).padStart(2, "0")}</b></div>
       <div className={styles.heroLine} aria-hidden="true" />
     </section>
 
