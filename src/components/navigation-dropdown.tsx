@@ -22,9 +22,11 @@ function NavigationGroup({ item, mobile, parentOpen, navigate }: Readonly<{
   const id = useId();
   useEffect(() => { if (!parentOpen) setExpanded(false); }, [parentOpen]);
 
+  // These submenus expand in document flow. Collapsing on pointer leave
+  // moves the next option out from under the cursor and can dismiss the
+  // entire dropdown. Keep them open until toggled or the parent closes.
   return <li className={styles.group}
     onPointerEnter={event => { if (!mobile && event.pointerType === "mouse") setExpanded(true); }}
-    onPointerLeave={event => { if (!mobile && event.pointerType === "mouse") setExpanded(false); }}
     onKeyDown={event => {
       if (event.key === "Escape" && expanded) {
         event.preventDefault();

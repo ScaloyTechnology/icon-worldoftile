@@ -90,7 +90,7 @@ export function ProjectsExperience({ data }: Readonly<{ data: ProjectsPageData }
       if (disposed) return;
       const match = gsap.matchMedia();
       const context = gsap.context(() => {
-        match.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+        match.add("(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
           const featuredSection = featuredRef.current;
           if (featuredSection) {
             const main = featuredSection.querySelector<HTMLElement>("[data-featured-main]");

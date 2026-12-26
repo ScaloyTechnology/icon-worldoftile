@@ -52,6 +52,7 @@ export function CinematicHero() {
     let scrollDirection = 0;
     let returnArmed = false;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const nativeScroll = window.matchMedia("(max-width: 899px), (pointer: coarse)");
 
     const publish = (next: HomeCinematicPhase) => {
       if (disposed) return;
@@ -103,6 +104,7 @@ export function CinematicHero() {
     };
     const canReturn = () => returnArmed && (phaseRef.current === "inline" || phaseRef.current === "completed");
     const enter = (fromReturn = false) => {
+      if (nativeScroll.matches) return false;
       if ((fromReturn ? !canReturn() || reduced.matches : phaseRef.current !== "ready") || !eligible() || video.error) return false;
       returnArmed = false;
       if (!fromReturn) userPaused = false;
@@ -137,7 +139,7 @@ export function CinematicHero() {
       if (phaseRef.current !== "loading") return;
       // Restored scroll positions and deep links should never pull a visitor
       // back into an intro they have already passed.
-      publish(window.location.hash || !eligible() ? "inline" : "ready");
+      publish(nativeScroll.matches || window.location.hash || !eligible() ? "inline" : "ready");
       lastScrollY = window.scrollY;
       returnArmed = root.getBoundingClientRect().top < -RETURN_ARM_DISTANCE;
       // Playback is independent of expansion, including restored scroll positions.
@@ -314,17 +316,38 @@ export function CinematicHero() {
       entryKey = null;
     };
 
+    const syncGestureListeners = () => {
+      removeGestureListeners();
+      clearTimeout(transitionTimer);
+      returnArmed = false;
+      heldKey = null;
+      wheelLast = 0;
+      wheelTravel = 0;
+      entryWheel = 0;
+      scrollDirection = 0;
+      lastScrollY = window.scrollY;
+      // Touch devices retain native scrolling, including momentum and browser
+      // toolbar changes. The film can still be played or paused by tapping it.
+      if (nativeScroll.matches) {
+        if (phaseRef.current !== "loading") publish("inline");
+        return;
+      }
+      if (cinematicHidesHeader(phaseRef.current)) publish("inline");
+      window.addEventListener("wheel", onWheel, { passive: false });
+      window.addEventListener("touchstart", onTouchStart, { passive: true });
+      window.addEventListener("touchmove", onTouchMove, { passive: false });
+      window.addEventListener("touchend", onTouchEnd, { passive: true });
+      window.addEventListener("touchcancel", onTouchEnd, { passive: true });
+      window.addEventListener("keydown", onKeyDown);
+      window.addEventListener("keyup", onKeyUp);
+      window.addEventListener("scroll", onScroll, { passive: true });
+    };
+
     publish("loading");
     observer?.observe(root);
     window.addEventListener(SITE_LOADER_COMPLETE_EVENT, loaderComplete);
-    window.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: false });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
-    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("scroll", onScroll, { passive: true });
+    syncGestureListeners();
+    nativeScroll.addEventListener("change", syncGestureListeners);
     document.addEventListener("visibilitychange", syncPlayback);
     window.addEventListener("pointerup", retryPlayback, { passive: true });
     window.addEventListener("keydown", retryPlayback);
@@ -347,6 +370,7 @@ export function CinematicHero() {
       observer?.disconnect();
       window.removeEventListener(SITE_LOADER_COMPLETE_EVENT, loaderComplete);
       removeGestureListeners();
+      nativeScroll.removeEventListener("change", syncGestureListeners);
       document.removeEventListener("visibilitychange", syncPlayback);
       window.removeEventListener("pointerup", retryPlayback);
       window.removeEventListener("keydown", retryPlayback);

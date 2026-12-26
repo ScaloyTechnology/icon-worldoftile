@@ -112,6 +112,13 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 2rem;
 }
+@media (max-width:899px), (pointer:coarse) {
+  html:has(.public-site) { scroll-behavior:auto; scroll-padding-top:calc(var(--header-height) + 1rem); }
+  /* Avoid focus-triggered page zoom in mobile Safari while retaining pinch zoom. */
+  .public-site input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=submit], [type=button], [type=hidden]),
+  .public-site select,
+  .public-site textarea { font-size:16px!important; }
+}
 body {
   margin: 0;
   background: var(--arctic);

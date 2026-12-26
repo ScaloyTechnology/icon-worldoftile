@@ -23,7 +23,7 @@ export function HomepageMotion({ children, region }: { children: ReactNode; regi
       const match = gsap.matchMedia();
       const context = gsap.context(() => {
         match.add("(prefers-reduced-motion: no-preference)", () => {
-          const compact = window.matchMedia("(max-width: 899px)").matches;
+          const compact = window.matchMedia("(max-width: 899px), (pointer: coarse)").matches;
           const reveal = (trigger: Element | null, targets: Element[], image = false, delay = 0, zoom = true) => {
             if (!trigger || !targets.length || trigger.getBoundingClientRect().top < window.innerHeight * .74) return;
             gsap.from(targets, {
@@ -70,7 +70,7 @@ export function HomepageMotion({ children, region }: { children: ReactNode; regi
           const enquiry = page.querySelector('[aria-labelledby="home-enquiry-title"]');
           if (enquiry) reveal(enquiry, Array.from(enquiry.children).filter(child => !child.hasAttribute("data-editorial-copy")));
         });
-        match.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+        match.add("(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
           if (region !== "content") return;
           const enquiry = page.querySelector('[aria-labelledby="home-enquiry-title"]');
           const heading = enquiry?.querySelector("[data-editorial-copy]");
@@ -81,7 +81,7 @@ export function HomepageMotion({ children, region }: { children: ReactNode; regi
         });
       }, page);
       cleanup = () => { match.revert(); context.revert(); };
-      ScrollTrigger.refresh();
+      ScrollTrigger.refresh(true);
       element.dataset.homeMotionReady = "true";
     }).catch(() => {
       cleanup?.();

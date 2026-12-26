@@ -124,7 +124,7 @@ export function MeetIconExperience({ content, contactUnits }: MeetIconExperience
           const sequence = root.querySelector<HTMLElement>(".meet-manufacturing__sequence");
           const manufacturingFrames = gsap.utils.toArray<HTMLElement>(".meet-manufacturing__frame", root);
           const mediaQuery = gsap.matchMedia();
-          mediaQuery.add("(min-width: 64rem)", () => {
+          mediaQuery.add("(min-width: 64rem) and (pointer: fine)", () => {
             if (!manufacturing || !sequence || manufacturingFrames.length < 2) return;
             const firstFrame = manufacturingFrames[0];
             if (!firstFrame) return;

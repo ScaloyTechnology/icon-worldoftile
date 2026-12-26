@@ -22,8 +22,9 @@ export function MeetSectionNavigation() {
         const section = document.getElementById(destination);
         if (!section) return;
         const headerHeight = document.querySelector<HTMLElement>(".site-header")?.getBoundingClientRect().height ?? 100;
-        // Journey already includes header clearance inside its pinned stage.
-        const offset = destination === "iconic-journey" ? 0 : headerHeight + 16;
+        // Only the desktop pinned journey supplies its own header clearance.
+        const nativeJourney = window.matchMedia("(max-width: 899px), (pointer: coarse), (prefers-reduced-motion: reduce)").matches;
+        const offset = destination === "iconic-journey" && !nativeJourney ? 0 : headerHeight + 16;
         const top = Math.max(0, window.scrollY + section.getBoundingClientRect().top - offset);
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         window.scrollTo({ top, behavior: smooth && !reduced ? "smooth" : "instant" });

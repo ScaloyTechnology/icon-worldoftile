@@ -9,7 +9,7 @@ export function useEasedWheelScroll(pathname: string) {
     // The homepage film owns its entry gesture. Keep all later homepage
     // scrolling native rather than adding a competing momentum controller.
     if (pathname === "/") return;
-    const enabled = window.matchMedia("(pointer: fine) and (min-width: 761px) and (prefers-reduced-motion: no-preference)");
+    const enabled = window.matchMedia("(pointer: fine) and (min-width: 900px) and (prefers-reduced-motion: no-preference)");
     let frame = 0;
     let current = window.scrollY;
     let target = current;

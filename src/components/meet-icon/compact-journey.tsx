@@ -57,6 +57,7 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
       const labels = entries.map(entry => entry.querySelector<HTMLElement>(`.${styles.label}`)!);
       const nodes = entries.map(entry => entry.querySelector<HTMLElement>("[data-journey-node]")!);
       const mobile = window.matchMedia("(max-width: 767px)");
+      let layoutWidth = window.innerWidth;
       const intro = INTRO_SCROLL_VH / SCROLL_PER_STEP_VH * PHASE.complete;
       const total = intro + items.length * PHASE.complete + OUTRO_SCROLL_VH / SCROLL_PER_STEP_VH * PHASE.complete;
       let header = document.querySelector<HTMLElement>(".site-header");
@@ -77,7 +78,8 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
           header = currentHeader;
           if (header) resize.observe(header);
         }
-        const viewportHeight = Math.min(window.innerHeight, window.visualViewport?.height ?? window.innerHeight);
+        if (root.dataset.native === "true") return;
+        const viewportHeight = window.innerHeight;
         const headerHeight = header?.getBoundingClientRect().height;
         setProperty(root, "--journey-viewport-height", `${viewportHeight}px`);
         if (headerHeight) setProperty(root, "--journey-header-height", `${headerHeight}px`);
@@ -145,6 +147,14 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
         clearTimeout(refreshTimer);
         refreshTimer = window.setTimeout(flushRefresh, 160);
       };
+      const onViewportResize = () => {
+        const width = window.innerWidth;
+        // Address bars and keyboards change height during a gesture. Only
+        // layout-width changes need to remeasure a touch-device timeline.
+        if (width === layoutWidth && window.matchMedia("(pointer: coarse)").matches) return;
+        layoutWidth = width;
+        scheduleRefresh();
+      };
       const measuredSizes = new WeakMap<Element, string>();
       const resize = new ResizeObserver(changes => {
         let changed = false;
@@ -164,8 +174,7 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
       if (publicSite) headerChanges.observe(publicSite, { childList: true });
       ScrollTrigger.addEventListener("refreshInit", measure);
       ScrollTrigger.addEventListener("scrollEnd", flushRefresh);
-      window.addEventListener("resize", scheduleRefresh, { passive: true });
-      window.visualViewport?.addEventListener("resize", scheduleRefresh, { passive: true });
+      window.addEventListener("resize", onViewportResize, { passive: true });
       document.fonts.addEventListener("loadingdone", scheduleRefresh);
       // Refresh when media above this section finishes changing document flow.
       const main = root.closest("main");
@@ -181,8 +190,7 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
         headerChanges.disconnect();
         ScrollTrigger.removeEventListener("refreshInit", measure);
         ScrollTrigger.removeEventListener("scrollEnd", flushRefresh);
-        window.removeEventListener("resize", scheduleRefresh);
-        window.visualViewport?.removeEventListener("resize", scheduleRefresh);
+        window.removeEventListener("resize", onViewportResize);
         document.fonts.removeEventListener("loadingdone", scheduleRefresh);
         main?.removeEventListener("load", onMediaLoad, true);
         match.revert();
@@ -200,9 +208,54 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
       };
       delete root.dataset.fallback;
       measure();
-      match.add({ reduced: "(prefers-reduced-motion: reduce)", motion: "(prefers-reduced-motion: no-preference)", mobile: "(max-width: 767px)", desktop: "(min-width: 768px)" }, context => {
+      match.add({ reduced: "(prefers-reduced-motion: reduce)", motion: "(prefers-reduced-motion: no-preference)", mobile: "(max-width: 767px)", desktop: "(min-width: 768px)", native: "(max-width: 899px), (pointer: coarse)" }, context => {
         const reduced = Boolean(context.conditions?.reduced);
         const isMobile = Boolean(context.conditions?.mobile);
+        if (context.conditions?.native || reduced) {
+          // A normal-flow timeline lets touch users scroll past the section
+          // freely. Details expand beside their year instead of inside a pin.
+          root.dataset.native = "true";
+          entries.forEach((entry, index) => {
+            entry.dataset.state = "done";
+            entry.dataset.revealed = "true";
+            entry.dataset.interactiveOpen = "false";
+            labels[index]!.setAttribute("aria-hidden", "false");
+            buttons[index]!.disabled = false;
+            buttons[index]!.setAttribute("aria-controls", `meet-journey-card-${items[index]!.id}`);
+            buttons[index]!.setAttribute("aria-expanded", "false");
+            buttons[index]!.removeAttribute("aria-current");
+            cards[index]!.setAttribute("aria-hidden", "true");
+            cards[index]!.inert = true;
+          });
+          interactionRef.current = (index, action = "toggle") => {
+            entries.forEach((entry, entryIndex) => {
+              // Keep other cards open so opening one cannot remove content
+              // above the visitor and shift the document underneath them.
+              if (index >= 0 && entryIndex !== index) return;
+              const open = index >= 0 && action !== "close"
+                && (action === "open" || entry.dataset.interactiveOpen !== "true");
+              entry.dataset.interactiveOpen = String(open);
+              buttons[entryIndex]!.setAttribute("aria-expanded", String(open));
+              cards[entryIndex]!.setAttribute("aria-hidden", String(!open));
+              cards[entryIndex]!.inert = !open;
+            });
+          };
+          scheduleRefresh();
+          return () => {
+            interactionRef.current = () => {};
+            delete root.dataset.native;
+            entries.forEach((entry, index) => {
+              delete entry.dataset.interactiveOpen;
+              delete entry.dataset.revealed;
+              entry.dataset.state = "hidden";
+              labels[index]!.setAttribute("aria-hidden", "true");
+              buttons[index]!.disabled = true;
+              buttons[index]!.setAttribute("aria-expanded", "false");
+              cards[index]!.setAttribute("aria-hidden", "true");
+              cards[index]!.inert = true;
+            });
+          };
+        }
         const mobileCards = Array.from(mobileDetailsRef.current!.querySelectorAll<HTMLElement>("[data-mobile-journey-card]"));
         const detailCards = isMobile ? mobileCards : cards;
         const detailSlots = isMobile ? mobileCards : slots;
@@ -372,13 +425,16 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
           <ol className={styles.timeline} ref={timelineRef}>
             {items.map((item, index) => <li key={item.id} className={styles.item} data-journey-item
               onPointerLeave={(event) => {
-                if (event.pointerType !== "touch" && window.matchMedia("(min-width: 768px) and (hover: hover)").matches) interactionRef.current(-1, "close");
+                if (rootRef.current?.dataset.native !== "true" && event.pointerType !== "touch" && window.matchMedia("(min-width: 768px) and (hover: hover)").matches) interactionRef.current(-1, "close");
               }}
               onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget) && window.matchMedia("(min-width: 768px)").matches) interactionRef.current(-1, "close");
+                if (rootRef.current?.dataset.native !== "true" && !event.currentTarget.contains(event.relatedTarget) && window.matchMedia("(min-width: 768px)").matches) interactionRef.current(-1, "close");
               }}
               onKeyDown={(event) => {
-                if (event.key === "Escape") interactionRef.current(-1, "close");
+                if (event.key !== "Escape") return;
+                const native = rootRef.current?.dataset.native === "true";
+                interactionRef.current(native ? index : -1, "close");
+                if (native) event.currentTarget.querySelector("button")?.focus({ preventScroll: true });
               }}
               data-state="hidden" data-final={index === items.length - 1}>
               <span className={styles.rail} aria-hidden="true" />
@@ -388,12 +444,12 @@ export function CompactJourney({ content }: Readonly<{ content: MeetIconContent[
                   aria-label={item.year + " — " + item.title} aria-controls={`meet-journey-card-${item.id}`}
                   aria-expanded={false}
                   onPointerEnter={(event) => {
-                    if (event.pointerType !== "touch" && window.matchMedia("(min-width: 768px) and (hover: hover)").matches) interactionRef.current(index, "open");
+                    if (rootRef.current?.dataset.native !== "true" && event.pointerType !== "touch" && window.matchMedia("(min-width: 768px) and (hover: hover)").matches) interactionRef.current(index, "open");
                   }}
                   onFocus={(event) => {
-                    if (event.currentTarget.matches(":focus-visible")) interactionRef.current(index, "open");
+                    if (rootRef.current?.dataset.native !== "true" && event.currentTarget.matches(":focus-visible")) interactionRef.current(index, "open");
                   }}
-                  onClick={() => interactionRef.current(index, "open")}>
+                  onClick={() => interactionRef.current(index, rootRef.current?.dataset.native === "true" ? "toggle" : "open")}>
                   <span className={styles.node} data-journey-node aria-hidden="true" />
                   <time className={styles.year} dateTime={item.year} aria-label={item.year}>
                     {Array.from(item.year).map((digit, digitIndex) => <span className={styles.digitMask} key={digitIndex} aria-hidden="true">

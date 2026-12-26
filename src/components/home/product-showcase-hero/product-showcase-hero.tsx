@@ -9,6 +9,7 @@ import type { HomepageCollectionPreview } from "@/types/homepage-content";
 import styles from "./product-showcase-hero.module.css";
 
 const pad = (value: number) => String(value).padStart(2, "0");
+const NATIVE_LAYOUT_QUERY = "(max-width: 899px), (pointer: coarse), (prefers-reduced-motion: reduce)";
 
 export function ProductShowcaseHero({ collections }: { collections: readonly HomepageCollectionPreview[] }) {
   const root = useRef<HTMLElement>(null);
@@ -45,7 +46,7 @@ export function ProductShowcaseHero({ collections }: { collections: readonly Hom
     activeRef.current = target;
     setActive(target);
     animateTo.current(target);
-    if (window.matchMedia("(max-width: 760px), (prefers-reduced-motion: reduce)").matches) {
+    if (window.matchMedia(NATIVE_LAYOUT_QUERY).matches) {
       const track = desk.current;
       const card = cards.current[target];
       if (track && card) track.scrollTo({
@@ -56,7 +57,7 @@ export function ProductShowcaseHero({ collections }: { collections: readonly Hom
   }, [total]);
 
   useEffect(() => {
-    const nativeLayout = window.matchMedia("(max-width: 760px), (prefers-reduced-motion: reduce)");
+    const nativeLayout = window.matchMedia(NATIVE_LAYOUT_QUERY);
     let previousTime = 0;
     const paint = () => {
       cards.current.forEach((card, index) => {
@@ -104,7 +105,7 @@ export function ProductShowcaseHero({ collections }: { collections: readonly Hom
   }, [total]);
 
   useEffect(() => {
-    const nativeLayout = window.matchMedia("(max-width: 760px), (prefers-reduced-motion: reduce)");
+    const nativeLayout = window.matchMedia(NATIVE_LAYOUT_QUERY);
     const align = () => {
       const track = desk.current;
       const card = cards.current[activeRef.current];
@@ -123,7 +124,7 @@ export function ProductShowcaseHero({ collections }: { collections: readonly Hom
       if (disposed || !root.current) return;
       const match = gsap.matchMedia();
       const context = gsap.context(() => {
-        match.add("(prefers-reduced-motion: no-preference)", () => {
+        match.add("(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
           // Composited curtain transitions keep the shift into the dark gallery
           // soft without animating clipping masks or changing section heights.
           gsap.fromTo("[data-desk-entry]", { scaleY: 0, transformOrigin: "center bottom" }, {
@@ -158,7 +159,7 @@ export function ProductShowcaseHero({ collections }: { collections: readonly Hom
 
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
     clickBlocked.current = false;
-    if (event.button !== 0 || !window.matchMedia("(min-width: 761px) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
+    if (event.button !== 0 || event.pointerType === "touch" || window.matchMedia(NATIVE_LAYOUT_QUERY).matches) return;
     drag.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, position: position.current, lastX: event.clientX, time: performance.now(), velocity: 0 };
   };
   const pointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -179,6 +180,10 @@ export function ProductShowcaseHero({ collections }: { collections: readonly Hom
     const start = drag.current;
     if (!start || start.pointerId !== event.pointerId) return;
     const delta = event.clientX - start.x;
+    if (!clickBlocked.current && Math.abs(event.clientY - start.y) > Math.abs(delta)) {
+      drag.current = null;
+      return;
+    }
     if (Math.abs(delta) < 8 && !clickBlocked.current) return;
     clickBlocked.current = true;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -213,7 +218,7 @@ export function ProductShowcaseHero({ collections }: { collections: readonly Hom
     if (index !== activeRef.current) { event.preventDefault(); select(index); }
   };
   const scrollDesk = () => {
-    if (scrollFrame.current || !window.matchMedia("(max-width: 760px), (prefers-reduced-motion: reduce)").matches) return;
+    if (scrollFrame.current || !window.matchMedia(NATIVE_LAYOUT_QUERY).matches) return;
     scrollFrame.current = requestAnimationFrame(() => {
       scrollFrame.current = 0;
       const track = desk.current;

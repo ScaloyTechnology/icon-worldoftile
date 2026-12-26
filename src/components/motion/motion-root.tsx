@@ -23,7 +23,6 @@ export function MotionRoot({ children }: { children: React.ReactNode }) {
       if (disposed) return;
       await waitForPageAssets(pathname, controller.signal);
       if (disposed || !root.current) return;
-      ScrollTrigger.config({ ignoreMobileResize: true });
       const match = gsap.matchMedia();
       const context = gsap.context(() => {
         match.add("(prefers-reduced-motion: no-preference)", () => {
@@ -83,7 +82,7 @@ export function MotionRoot({ children }: { children: React.ReactNode }) {
           });
         });
 
-        match.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+        match.add("(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
           if (pathname === "/products") {
             const hero = root.current?.querySelector("[data-hero-scroll-stage]");
             const heroSection = hero?.closest("section");
@@ -115,24 +114,49 @@ export function MotionRoot({ children }: { children: React.ReactNode }) {
           });
         });
       }, root);
-      let refreshFrame = 0;
-      let previousSize = "";
+      const nativeScroll = window.matchMedia("(max-width: 899px), (pointer: coarse)");
+      let refreshTimer = 0;
+      let refreshPending = false;
+      let previousWidth = Math.round(root.current.getBoundingClientRect().width);
+      let previousHeight = Math.round(root.current.getBoundingClientRect().height);
+      const rememberSize = () => {
+        if (!root.current) return;
+        const bounds = root.current.getBoundingClientRect();
+        previousWidth = Math.round(bounds.width);
+        previousHeight = Math.round(bounds.height);
+      };
+      const flushRefresh = () => {
+        clearTimeout(refreshTimer);
+        if (disposed || !refreshPending || ScrollTrigger.isScrolling()) return;
+        refreshPending = false;
+        ScrollTrigger.refresh(true);
+      };
       const resize = new ResizeObserver(([entry]) => {
         if (!entry || disposed) return;
-        const size = `${Math.round(entry.contentRect.width)}:${Math.round(entry.contentRect.height)}`;
-        if (size === previousSize) return;
-        previousSize = size;
-        cancelAnimationFrame(refreshFrame);
-        refreshFrame = requestAnimationFrame(() => { if (!disposed) ScrollTrigger.refresh(); });
+        const width = Math.round(entry.contentRect.width);
+        const height = Math.round(entry.contentRect.height);
+        const changed = width !== previousWidth || (!nativeScroll.matches && height !== previousHeight);
+        previousWidth = width;
+        previousHeight = height;
+        if (!changed) return;
+        refreshPending = true;
+        clearTimeout(refreshTimer);
+        refreshTimer = window.setTimeout(flushRefresh, 200);
       });
+      // A pin refresh changes document height itself; don't feed its spacer
+      // measurements back into another refresh. Never refresh during a swipe.
+      ScrollTrigger.addEventListener("refresh", rememberSize);
+      ScrollTrigger.addEventListener("scrollEnd", flushRefresh);
       if (root.current) resize.observe(root.current);
       cleanup = () => {
-        cancelAnimationFrame(refreshFrame);
+        clearTimeout(refreshTimer);
         resize.disconnect();
+        ScrollTrigger.removeEventListener("refresh", rememberSize);
+        ScrollTrigger.removeEventListener("scrollEnd", flushRefresh);
         match.revert();
         context.revert();
       };
-      ScrollTrigger.refresh();
+      ScrollTrigger.refresh(true);
       markMotionReady(pathname);
     }).catch(() => {
       if (disposed) return;

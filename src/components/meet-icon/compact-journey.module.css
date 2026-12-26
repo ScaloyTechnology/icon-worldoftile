@@ -153,3 +153,25 @@
 .journey[data-fallback=true] .popupSlot { display: block; position: relative; top: auto; bottom: auto; left: auto; width: 100%; height: auto; margin-top: 1rem; }
 .journey[data-fallback=true] .card { max-height: none; pointer-events: auto; }
 .journey[data-fallback=true] .tail { display: none; }
+
+/* Touch and reduced-motion layouts use the document's own vertical scroll. */
+.journey[data-native=true] { height: auto; overflow: visible; }
+.journey[data-native=true] .stage { height: auto; }
+.journey[data-native=true] .inner { display: block; height: auto; padding-block: clamp(3rem, 8vw, 6rem); }
+.journey[data-native=true] .viewport { overflow: visible; margin-top: 2rem; }
+.journey[data-native=true] .timeline { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 1.5rem; }
+.journey[data-native=true] .item { padding: 0 0 1rem 1.25rem; }
+.journey[data-native=true] :is(.digit, .name, .location, .node) { opacity: 1; visibility: visible; transform: none; }
+.journey[data-native=true] .rail { left: 0; width: 100%; }
+.journey[data-native=true] .fill { display: none; }
+.journey[data-native=true] .checkpoint { display: flex; align-items: center; justify-content: space-between; min-height: 44px; width: 100%; }
+.journey[data-native=true] .checkpoint::after { content: "+"; font-size: 1.5rem; }
+.journey[data-native=true] .checkpoint[aria-expanded=true]::after { content: "\2212"; }
+.journey[data-native=true] .year { font-size: clamp(2rem, 6vw, 3rem); }
+.journey[data-native=true] .name { font-size: .8rem; }
+.journey[data-native=true] .location { font-size: .75rem; }
+.journey[data-native=true] .popupSlot { display: none; position: relative; top: auto; left: auto; width: 100%; margin-top: 1rem; opacity: 1; visibility: visible; transform: none; }
+.journey[data-native=true] .item[data-interactive-open=true] .popupSlot { display: block; pointer-events: auto; }
+.journey[data-native=true] .card { max-height: none; overflow: visible; padding: 1rem; }
+.journey[data-native=true] .message { font-size: .9rem; }
+.journey[data-native=true] :is(.tail, .mobileDetails) { display: none; }

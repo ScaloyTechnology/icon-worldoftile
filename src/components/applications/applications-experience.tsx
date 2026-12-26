@@ -59,7 +59,7 @@ export function ApplicationsExperience({ data, embedded = false }: Readonly<{ da
       if (cancelled) return;
       const matchMedia = gsap.matchMedia();
       const context = gsap.context(() => {
-        matchMedia.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+        matchMedia.add("(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
           const heroMedia = hero.querySelector<HTMLElement>("[data-app-hero-media]");
           const heroCopy = hero.querySelector<HTMLElement>("[data-app-hero-copy]");
           const heroSurface = hero.querySelector<HTMLElement>("[data-app-surface-note]");

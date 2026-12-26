@@ -15,4 +15,10 @@
   .media { top:calc(var(--header-height) + max(var(--film-gap),env(safe-area-inset-top))); }
 }
 @media(max-height:500px) and (orientation:landscape) { .hero { min-height:0; } }
+@media(max-width:899px), (pointer:coarse) {
+  /* Browser toolbar expansion must not resize content above the scroll position. */
+  .hero { height:100svh; }
+  .media { transition:none; }
+  .filmInteraction { touch-action:pan-y pinch-zoom; }
+}
 @media(prefers-reduced-motion:reduce) { .media { transition:none; } }
