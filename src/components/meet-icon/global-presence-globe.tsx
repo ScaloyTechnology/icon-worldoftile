@@ -77,7 +77,7 @@ function EarthScene({ controls, activeUnit, focusRequest, reducedMotion, onMarke
     generated.needsUpdate = true;
     return generated;
   }, []);
-  const origin = geoToGlobePosition(22.8350833, 70.8688517, 1.028);
+  const origin = geoToGlobePosition(activeUnit.coordinates[0], activeUnit.coordinates[1], 1.028);
   const originVector = useMemo(() => new Vector3(...origin), [origin[0], origin[1], origin[2]]);
   const markerQuaternion = useMemo(() => new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), originVector.clone().normalize()), [originVector]);
   const tiltGroup = useRef<Group>(null);

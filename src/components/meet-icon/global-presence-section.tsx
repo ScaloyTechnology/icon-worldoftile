@@ -45,7 +45,7 @@ export function GlobalPresenceSection({ content, units }: Readonly<{ content: Me
     setActiveIndex(index);
     setFocusRequest((request) => request + 1);
   }, []);
-  const selectMarker = useCallback(() => selectUnit(0), [selectUnit]);
+  const selectMarker = useCallback(() => selectUnit(activeIndex), [activeIndex, selectUnit]);
   const setHovered = useCallback((hovered: boolean) => setMarkerHovered(hovered), []);
   const setOriginVisibility = useCallback((isVisible: boolean) => setOriginVisible(isVisible), []);
   const markReady = useCallback(() => { setModelReady(true); markCriticalAssetReady("meet-globe"); }, []);
