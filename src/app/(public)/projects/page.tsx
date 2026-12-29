@@ -1,19 +1,14 @@
-import { ProjectsExperience } from "@/components/projects/projects-experience";
-import { breadcrumbSchema, indexable, pageMetadata, serializeSchema } from "@/lib/seo";
-import { getProjectsPageData } from "@/server/projects/projects-page";
+import { pageMetadata } from "@/lib/seo";
+import styles from "./projects-coming-soon.module.css";
 
-const description = "Explore ICON's architectural project gallery and surface studies in context.";
+const description = "ICON projects are coming soon.";
 
-export const metadata = pageMetadata("Projects", description, "/projects", true);
-export const revalidate = 60;
+export const metadata = pageMetadata("Projects | Coming Soon", description, "/projects");
 
-export default async function ProjectsPage() {
-  const data = await getProjectsPageData();
-  return <>
-    {indexable ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(breadcrumbSchema([
-      { name: "Home", path: "/" },
-      { name: "Projects", path: "/projects" },
-    ])) }} /> : null}
-    <ProjectsExperience data={data} />
-  </>;
+export default function ProjectsPage() {
+  return (
+    <main id="main" className={styles.page} aria-labelledby="projects-title">
+      <h1 id="projects-title" className={styles.title}>Coming Soon</h1>
+    </main>
+  );
 }

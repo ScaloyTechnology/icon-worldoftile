@@ -1,0 +1,16 @@
+.page {
+  min-height: calc(100svh - var(--header-height));
+  display: grid;
+  place-items: center;
+  padding: 3rem var(--gutter);
+  background: var(--icon-ivory);
+  color: var(--icon-charcoal-black);
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2.5rem, 8vw, 7rem);
+  line-height: 1.1;
+  letter-spacing: -.04em;
+}
