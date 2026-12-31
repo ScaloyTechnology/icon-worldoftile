@@ -98,7 +98,6 @@ export function GlobalPresenceSection({ content, units }: Readonly<{ content: Me
               <address>{activeUnit.addressLines.map((line, index) => <span key={`${index}-${line}`}>{line}</span>)}</address>
               <a href={activeUnit.mapUrl} target="_blank" rel="noreferrer">View verified map location <span aria-hidden="true">↗</span></a>
             </article>
-            <a className="meet-global__credit" href="https://sketchfab.com/3d-models/earth-41fc80d85dfd480281f21b74b2de2faa" target="_blank" rel="noreferrer">Earth model: Akshat / CC BY 4.0</a>
           </div>
         </div>
       </div>

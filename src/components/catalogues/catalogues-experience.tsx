@@ -122,10 +122,6 @@ export function CataloguesExperience({ catalogues }: Readonly<{ catalogues: read
           <button aria-haspopup="dialog" className={styles.coverButton} onClick={(event) => openDownload(catalogue, event.currentTarget)} type="button">
             <span className={styles.cover}>
               <Image alt={catalogue.cover.alt} fill sizes="(max-width: 700px) 86vw, 30vw" src={catalogue.cover.src} style={{ objectFit: "cover" }} unoptimized={!catalogue.cover.src.startsWith("/")} />
-              <i aria-hidden="true">ICON</i>
-              <strong>{catalogue.title}</strong>
-              <small>WORLD OF TILE</small>
-              <span className={styles.coverShade} />
             </span>
             <span className={styles.cardMeta}>
               <span><small>{String(index + 1).padStart(2, "0")} / Catalogue</small><strong>{catalogue.title}</strong><i>{catalogue.edition}</i></span>

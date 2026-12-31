@@ -2443,7 +2443,9 @@ body:has(.contact-page) .site-header .menu-trigger span { background:currentColo
 }
 .meet-manufacturing__sequence { position: relative; max-width: var(--max-width); margin: auto; padding: 0 var(--gutter) clamp(6rem,10vw,10rem); display: grid; gap: 2rem; }
 .meet-manufacturing__frame { position: relative; min-height: min(78svh,54rem); display: grid; grid-template-columns: minmax(0,1.45fr) minmax(23rem,.65fr); background: var(--arctic); border: 1px solid #292b2830; overflow: hidden; }
-.meet-manufacturing__media { min-height: 32rem; }
+.meet-manufacturing__media { position: relative; min-width: 0; min-height: 32rem; align-self: stretch; overflow: hidden; }
+/* Fill the grid cell without relying on percentage heights in an auto-sized row. */
+.meet-manufacturing__media > .meet-media { position: absolute; inset: 0; }
 .meet-manufacturing__copy { min-width:0; padding: clamp(2rem,3.5vw,3.5rem); display: flex; flex-direction: column; justify-content: flex-end; }
 .meet-manufacturing__copy h3 { max-width:9ch; font-size: clamp(2.6rem,3.65vw,4.45rem); line-height: .98; letter-spacing:-.045em; margin: 1.4rem 0 2rem; overflow-wrap:normal; }
 .meet-manufacturing__copy>p:last-child { color: var(--muted); }
@@ -3139,8 +3141,6 @@ body:has(.contact-page) .public-site .site-header[data-scrolled="true"] {
 .meet-global__canvas:active { cursor:grabbing; }
 .meet-global__stage.is-marker-hovered .meet-global__canvas { cursor:pointer; }
 .meet-global__canvas canvas { display:block; }
-.meet-global__credit { width:max-content; margin-top:.85rem; color:#938b82; font-size:.53rem; letter-spacing:.04em; }
-.meet-global__credit:hover { color:var(--icon-charcoal-black); }
 .meet-global__loading { position:absolute; z-index:2; left:50%; top:50%; display:grid; gap:.65rem; width:12rem; transform:translate(-50%,-50%); text-align:center; color:#6f665d; font-size:.58rem; letter-spacing:.16em; pointer-events:none; }
 .meet-global__loading i { display:block; height:1px; background:linear-gradient(90deg,transparent,var(--icon-beige-taupe),transparent); animation:meet-global-load 1.8s ease-in-out infinite alternate; }
 @keyframes meet-global-load { from { transform:scaleX(.3); opacity:.4; } to { transform:scaleX(1); opacity:1; } }
